@@ -1,0 +1,221 @@
+{
+  "available": true,
+  "reason": "",
+  "class": {
+    "id": "c:T06",
+    "name": "T06"
+  },
+  "period": {
+    "id": "p:Trimestre 1",
+    "name": "Trimestre 1"
+  },
+  "service": {
+    "id": "s:ENSEIGNEMENT SCIENTIFIQUE|T06",
+    "name": "ENSEIGNEMENT SCIENTIFIQUE - T06"
+  },
+  "closed": false,
+  "maxLength": null,
+  "classComment": "Nous vous faisons confiance.\nÉlève investi dans son rôle de délégué.",
+  "general": {
+    "available": true,
+    "reason": "",
+    "kind": "Appréciation générale",
+    "kinds": [
+      {
+        "name": "Appréciation générale",
+        "rubric": false
+      }
+    ],
+    "source": "kinds",
+    "variant": "ressource+periode"
+  },
+  "students": [
+    {
+      "student": "ELEVE E01",
+      "comment": "Élève sérieux et investi.",
+      "general": "Élève sérieux et investi.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Élève sérieux et investi."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E02",
+      "comment": "À noter, des progrès réguliers.",
+      "general": "À noter, des progrès réguliers.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "À noter, des progrès réguliers."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E03",
+      "comment": "Ça progresse nettement.",
+      "general": "Ça progresse nettement.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Ça progresse nettement."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E04",
+      "comment": "Ère nouvelle pour cet élève.",
+      "general": "Ère nouvelle pour cet élève.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Ère nouvelle pour cet élève."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E05",
+      "comment": "Être plus régulier serait utile.",
+      "general": "Être plus régulier serait utile.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Être plus régulier serait utile."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E06",
+      "comment": "\nÉlève attentif.",
+      "general": "\nÉlève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "\nÉlève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E07",
+      "comment": "\r\nÉlève attentif.",
+      "general": "\r\nÉlève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "\r\nÉlève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E08",
+      "comment": "<br>Élève attentif.",
+      "general": "<br>Élève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "<br>Élève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E09",
+      "comment": "Bon trimestre.<br/>Élève attentif.",
+      "general": "Bon trimestre.<br/>Élève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Bon trimestre.<br/>Élève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E10",
+      "comment": " Élève attentif.",
+      "general": " Élève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": " Élève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E11",
+      "comment": "﻿Élève attentif.",
+      "general": "﻿Élève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "﻿Élève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E12",
+      "comment": "​Élève attentif.",
+      "general": "​Élève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "​Élève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E13",
+      "comment": "Élève attentif.",
+      "general": "Élève attentif.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Élève attentif."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E14",
+      "comment": "&Eacute;l&egrave;ve s&eacute;rieux.",
+      "general": "&Eacute;l&egrave;ve s&eacute;rieux.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "&Eacute;l&egrave;ve s&eacute;rieux."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E15",
+      "comment": "Bon trimestre, continuez ainsi.",
+      "general": "Bon trimestre, continuez ainsi.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Bon trimestre, continuez ainsi."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E16",
+      "comment": "Nous vous faisons confiance.\nÉlève investi dans son rôle de délégué.",
+      "general": "Nous vous faisons confiance.\nÉlève investi dans son rôle de délégué.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Nous vous faisons confiance.\nÉlève investi dans son rôle de délégué."
+        }
+      ]
+    },
+    {
+      "student": "ELEVE E17",
+      "comment": "Nous vous faisons confiance. Élève investi dans son rôle de délégué.",
+      "general": "Nous vous faisons confiance. Élève investi dans son rôle de délégué.",
+      "generals": [
+        {
+          "kind": "Appréciation générale",
+          "text": "Nous vous faisons confiance. Élève investi dans son rôle de délégué."
+        }
+      ]
+    }
+  ]
+}
