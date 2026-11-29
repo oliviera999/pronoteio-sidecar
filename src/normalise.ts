@@ -618,6 +618,10 @@ export type ReportComments = {
   closed: boolean;
   maxLength: number | null;
   classComment: string | null;
+  /** 0.18.0 (lot A1): main teacher's general comment of the class, null when empty or not read (see the reason). */
+  generalClassComment?: string | null;
+  /** 0.18.0: "" when read, "capture_missing" when no page carried it (shape never captured, D51), "not_main_teacher". */
+  generalClassCommentReason?: string;
   general: GeneralComments;
   students: { student: string; comment: string | null; general: string | null; generals: { kind: string; text: string }[] }[];
 };

@@ -338,6 +338,46 @@ test("writing a general comment: the kind is found as the read finds it, chosen 
   assert.equal(generalKindFor(kindsFromAnswer({ liste: typed([...several, { N: "50#k4", L: "Appréciation globale" }]) })).N, "50#k4");
 });
 
+// 0.18.0 (lot A1, D51): the general comment of the CLASS is refused clearly, after the main teacher check; the free kind
+// (rubric false) is found whatever its name: T06 names it after the council, T11 "Appréciation globale".
+test("general comment of the class: not main teacher first, then general_class_comment_unsupported; free kind by default", async () => {
+  const handlers = (kinds: Record<string, unknown>[]): Handlers => ({ ListeServices: servicesOf(true), ListeAppreciations: () => ({ liste: typed(kinds) }),
+    PageAppreciationsGenerales: () => generalPage });
+  const classItem = { kind: "general" as const, text: "Bonne classe, sérieuse et agréable." };
+  const write = { class: "c:T06", period: "p:Trimestre 1", dryRun: true, items: [classItem] };
+  await assert.rejects(writeComments(session(handlers(kindsList)), write), (error: unknown) => error instanceof HttpError
+    && error.status === 409 && error.code === "general_class_comment_unsupported");
+  // Mixed with student items: the whole write is refused, nothing is read or written.
+  const mixed = session(handlers(kindsList));
+  await assert.rejects(writeComments(mixed, { ...write, items: [{ student: "ELEVE01 Prénom", kind: "general" as const, text: "Bon trimestre" }, classItem] }),
+    /general_class_comment_unsupported/);
+  assert.equal(mixed.calls.some((call) => /^Saisie/.test(call.name)), false);
+  // An account that is not main teacher of the class hears so first.
+  await assert.rejects(writeComments(session(handlers(kindsList), [{ ...classT06, principal: false }]), write),
+    (error: unknown) => error instanceof HttpError && error.status === 403 && error.code === "not_main_teacher");
+  // Kinds as read in T06 and T11 on 29/11: a rubric "Conseil de classe", and one free kind named differently.
+  const t06 = kindsFromAnswer({ liste: typed([{ N: "50#c", L: "Conseil de classe", estPere: true }, { N: "50#a", L: "APPRECIATION DU CONSEIL DE CLASSE" }]) });
+  assert.equal(generalKindFor(t06).N, "50#a");
+  const t11 = kindsFromAnswer({ liste: typed([{ N: "50#c", L: "Conseil de classe", estPere: true }, { N: "50#g", L: "Appréciation globale" }]) });
+  assert.equal(generalKindFor(t11).N, "50#g");
+  // Several free kinds, one named after the council and none global or general: the council one.
+  const council = kindsFromAnswer({ liste: typed([{ N: "50#a", L: "APPRECIATION DU CONSEIL DE CLASSE" }, { N: "50#p", L: "Appréciation CPE" }]) });
+  assert.equal(generalKindFor(council).N, "50#a");
+});
+
+test("general comment of the class: read when the page carries it, else null with the reason capture_missing", async () => {
+  const handlers = (page: Record<string, unknown>): Handlers => ({ ListeServices: servicesOf(true), PageApprBulletin: () => ({ listeLignes: typed([]) }),
+    ListeAppreciations: () => ({ liste: typed(kindsList) }), PageAppreciationsGenerales: () => page });
+  const missing = await reportComments(session(handlers(generalPage)), "c:T06", "p:Trimestre 1");
+  assert.deepEqual([missing.generalClassComment, missing.generalClassCommentReason], [null, "capture_missing"]);
+  const carried = await reportComments(session(handlers({ ...generalPage, appreciationClasse: { _T: 24, V: { G: 0, appreciation: "Bonne classe." } } })),
+    "c:T06", "p:Trimestre 1");
+  assert.deepEqual([carried.generalClassComment, carried.generalClassCommentReason], ["Bonne classe.", ""]);
+  const empty = await reportComments(session(handlers({ ...generalPage, appreciationClasse: { _T: 24, V: { G: 0, appreciation: "" } } })),
+    "c:T06", "p:Trimestre 1");
+  assert.deepEqual([empty.generalClassComment, empty.generalClassCommentReason], [null, ""]);
+});
+
 /* ---- Lot 5: student file ---- */
 
 const guardian = (extra: Record<string, unknown> = {}) => ({ nom: "Mme BENALI Nadia", lienParente: "Mère/Mother", niveauResponsabilite: "Responsable légal",

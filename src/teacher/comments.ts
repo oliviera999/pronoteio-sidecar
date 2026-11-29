@@ -194,7 +194,20 @@ export const MAX_GENERAL_KINDS = 8;
 export const mainKind = (names: string[]): string =>
   names.find((name) => /global|g[ée]n[ée]ral/i.test(name)) ?? names[0] ?? "";
 
-type GeneralRead = { general: GeneralComments; byKind: { kind: string; lines: Map<string, string | null> }[] };
+/**
+ * 0.18.0 (lot A1): general comment of the CLASS that a PageAppreciationsGenerales answer may carry next to its lines.
+ * The member was never captured (D51): the candidates mirror the tab 25 grid ("appreciationClasse"). undefined when the
+ * page carries none of them, null when it carries an empty one.
+ */
+const CLASS_GENERAL_TEXTS = ["appreciationClasse", "appreciationGleClasse", "appreciationGeneraleClasse", "appreciationDeLaClasse"];
+export const generalClassFromPage = (data: Record<string, any>): string | null | undefined => {
+  const value = member(data, CLASS_GENERAL_TEXTS);
+  if (value === undefined || value === null) return undefined;
+  const read = generalText(value);
+  return read === null || read.trim() === "" ? null : read;
+};
+
+type GeneralRead = { general: GeneralComments; byKind: { kind: string; lines: Map<string, string | null>; classText?: string | null }[] };
 
 /**
  * General comments of the main teacher for a class and a period: every kind that is not a rubric is read. Until
@@ -240,7 +253,8 @@ const readGeneral = async (session: SessionHandle, resource: SchoolResource, per
       unknown = unknown ?? shapeOf(page);
       continue;
     }
-    byKind.push({ kind: kind.name, lines: generalFromPage(page) });
+    const classText = generalClassFromPage(page);
+    byKind.push({ kind: kind.name, lines: generalFromPage(page), ...(classText !== undefined ? { classText } : {}) });
   }
   if (byKind.length === 0) {
     return none(unknown ? "format_unknown" : refused > 0 && refused === denied ? "pronote_refused" : denied > 0 ? "access_denied" : "no_kind", { kinds: listed, ...(unknown ? { shape: unknown } : {}) });
@@ -419,6 +433,10 @@ export const reportComments = async (
     ({ general, byKind } = await generalFromReports(session, resourceId, periodId, page, general));
   }
   result.general = general;
+  // 0.18.0 (lot A1): the general comment of the class, from the main kind's page when it carries one.
+  const classRead = byKind.find((item) => item.kind === general.kind && item.classText !== undefined);
+  result.generalClassComment = classRead ? classRead.classText ?? null : null;
+  result.generalClassCommentReason = classRead ? "" : resource.principal ? "capture_missing" : "not_main_teacher";
   if (serviceDenied && !general.available) {
     // Neither the comments of a service nor the general ones: the refusal is relayed (as before 0.12.0).
     return { ...result, available: false, reason: service ? "access_denied" : general.reason };
