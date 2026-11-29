@@ -16,6 +16,8 @@
   "closed": false,
   "maxLength": null,
   "classComment": "Nous vous faisons confiance.\nÉlève investi dans son rôle de délégué.",
+  "generalClassComment": null,
+  "generalClassCommentReason": "capture_missing",
   "general": {
     "available": true,
     "reason": "",
