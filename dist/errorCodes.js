@@ -62,6 +62,8 @@ const FORBIDDEN = new Set([
     "forbidden", "address_not_allowed", "exclusive_mode",
     // 0.17.0: positioning and LSU mark (POST /reports/positioning).
     "period_closed", "positioning_not_editable",
+    // 0.18.0 (lot A1, D51): general comment of the class, request never captured; not an outage.
+    "general_class_comment_unsupported",
 ]);
 const VALIDATION = new Set([
     "invalid_request", "invalid_json", "validation_failed", "range_too_large", "comment_too_long", "audience_required",

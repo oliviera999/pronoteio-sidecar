@@ -128,7 +128,8 @@ export const generalCells = (page) => {
  * Kind of general comment to write (0.14.0): the same kinds as the read (comments.ts readKinds, every request variant,
  * member "liste"), rubrics left out. Until 0.13.0 the kind was looked for by the label "globale" or the genre 0, and
  * failed on a school that names it otherwise. With "wanted": the kind of that name (accents and case ignored). Without:
- * the only kind, else the only one named global or general, else 409 general_kind_ambiguous with the candidates.
+ * the only kind, else the only one named global or general, else (0.18.0) the only one named after the council, else 409
+ * general_kind_ambiguous with the candidates.
  * No kind: 404 no_kind.
  */
 export const generalKindFor = (kinds, wanted = "") => {
@@ -147,6 +148,10 @@ export const generalKindFor = (kinds, wanted = "") => {
     const main = usable.filter((item) => /global|general/.test(normalise(item.name)));
     if (main.length === 1)
         return main[0].element;
+    // 0.18.0: a school names it after the council ("APPRECIATION DU CONSEIL DE CLASSE" in T06).
+    const council = usable.filter((item) => /conseil/.test(normalise(item.name)));
+    if (main.length === 0 && council.length === 1)
+        return council[0].element;
     throw new HttpError(409, "general_kind_ambiguous", { candidates });
 };
 /** SaisieAppreciation JSON for one cell. */
@@ -202,8 +207,6 @@ export const writeComments = async (session, write) => {
     for (const item of write.items) {
         if (maxLength !== null && item.text.length > maxLength)
             throw new HttpError(409, `comment_too_long:${maxLength}`);
-        if (item.kind === "general" && !item.student)
-            throw new HttpError(400, "general_comment_without_student");
     }
     const needsSubject = write.items.some((item) => item.kind === "subject");
     const needsGeneral = write.items.some((item) => item.kind === "general");
@@ -214,6 +217,13 @@ export const writeComments = async (session, write) => {
         throw new HttpError(404, "service_not_found");
     if (needsGeneral && !resource.principal)
         throw new HttpError(403, "not_main_teacher");
+    // 0.18.0 (lot A1, D51): a general comment without a student is the main teacher's general comment of the CLASS, whose
+    // Pronote request was never captured (the "class comment" written since 0.16.6 is the class comment of the teacher's
+    // service: subject without a student, tab 25). Refused clearly until the capture (prompt_capture_generale_classe.md);
+    // until 0.17.1 it was a misleading 400 general_comment_without_student.
+    if (write.items.some((item) => item.kind === "general" && !item.student)) {
+        throw new HttpError(409, "general_class_comment_unsupported");
+    }
     const classe = { N: resource.id, G: genre };
     // 0.16.5: the class sent in the write carries its libellé (the reads keep { N, G }).
     const writeClasse = { ...classe, L: resource.label };
