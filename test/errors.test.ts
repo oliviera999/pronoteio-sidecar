@@ -56,6 +56,8 @@ test("every stable code is produced by a simulated case, the historical error is
   assert.equal(errorBody(429, "rate_limited", new RateLimitedError(3).extra).retry_after, 3);
   assert.equal(errorBody(401, "session_expired", sessionLostError("replaced").extra).code, "session_replaced");
   assert.equal(stableCode(418, "x"), "internal");
+  // 0.18.0 (lot A1): the general comment of the class is not supported yet, a refusal and not an outage.
+  assert.equal(stableCode(409, "general_class_comment_unsupported"), "forbidden");
   void HttpError;
 });
 
