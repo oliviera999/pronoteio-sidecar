@@ -1,0 +1,125 @@
+{
+  "available": true,
+  "reason": "",
+  "validated": false,
+  "years": [
+    {
+      "id": "y:2025-2026",
+      "label": "2025-2026"
+    },
+    {
+      "id": "y:2024-2025",
+      "label": "2024-2025"
+    }
+  ],
+  "classes": [
+    {
+      "id": "c:T06",
+      "name": "T06"
+    },
+    {
+      "id": "c:T11",
+      "name": "T11"
+    },
+    {
+      "id": "c:205",
+      "name": "205"
+    }
+  ],
+  "periods": [
+    {
+      "id": "p:Trimestre 1",
+      "name": "Trimestre 1"
+    },
+    {
+      "id": "p:Trimestre 2",
+      "name": "Trimestre 2"
+    },
+    {
+      "id": "p:Trimestre 3",
+      "name": "Trimestre 3"
+    }
+  ],
+  "items": [
+    {
+      "student": "ELEVE E01",
+      "kind": "subject",
+      "subject": "ENSEIGNEMENT SCIENTIFIQUE",
+      "author": "PROF A",
+      "own": true,
+      "text": "Trimestre solide, une participation régulière et pertinente."
+    },
+    {
+      "student": "ELEVE E01",
+      "kind": "subject",
+      "subject": "PHILOSOPHIE",
+      "author": "PROF B",
+      "own": false,
+      "text": "Des analyses fines, à développer davantage à l'écrit."
+    },
+    {
+      "student": "ELEVE E01",
+      "kind": "subject",
+      "subject": "EPS",
+      "author": "PROF A, PROF D",
+      "own": false,
+      "text": "Engagement constant dans toutes les activités."
+    },
+    {
+      "student": "ELEVE E01",
+      "kind": "general",
+      "subject": "",
+      "author": "PROF A",
+      "own": true,
+      "text": "Excellent trimestre, félicitations du conseil de classe."
+    },
+    {
+      "student": "ELEVE E02",
+      "kind": "subject",
+      "subject": "ENSEIGNEMENT SCIENTIFIQUE",
+      "author": "PROF A",
+      "own": true,
+      "text": "Ensemble correct ; le travail personnel doit gagner en régularité."
+    },
+    {
+      "student": "ELEVE E02",
+      "kind": "subject",
+      "subject": "HISTOIRE-GEOGRAPHIE",
+      "author": "PROF C",
+      "own": false,
+      "text": "Bon trimestre, des connaissances solides."
+    },
+    {
+      "student": "ELEVE E02",
+      "kind": "subject",
+      "subject": "ANGLAIS LV1",
+      "author": "",
+      "own": false,
+      "text": "Participation trop discrète à l'oral."
+    },
+    {
+      "student": "ELEVE E02",
+      "kind": "general",
+      "subject": "",
+      "author": "",
+      "own": false,
+      "text": "Trimestre satisfaisant, à confirmer."
+    },
+    {
+      "student": "ELEVE E03",
+      "kind": "subject",
+      "subject": "PHILOSOPHIE",
+      "author": "PROF B",
+      "own": false,
+      "text": "Résultats fragiles, il faut reprendre les méthodes."
+    },
+    {
+      "student": "ELEVE E03",
+      "kind": "general",
+      "subject": "",
+      "author": "PROF B",
+      "own": false,
+      "text": "Le conseil attend un sursaut au prochain trimestre."
+    }
+  ]
+}

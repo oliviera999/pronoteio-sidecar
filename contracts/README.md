@@ -82,10 +82,19 @@ Référence commune entre le sidecar et le plugin Moodle `local_pronoteio` (0.9.
 - `GET /reports/comments` (sans schéma strict) : `general.reason` peut valoir `pronote_refused` ; `not_principal`
   n'est plus rendu.
 
+## Champs ajoutés en 0.19.0 (chantier des appréciations 0.4.0, lot A3)
+
+- Route nouvelle, avec schéma de réponse strict : `GET /reports/past-comments` (`reports-past-comments`), appréciations
+  de bulletin des années précédentes. **Non capturée** : en production elle répond `available: false`, `reason:
+  "capture_missing"`, listes vides (fixture `reports-past-comments.json`). La fixture
+  `reports-past-comments-notvalidated.json` est la chaîne déroulée à blanc sur une forme **supposée** et des données
+  inventées (`test/fixtures/past-comments-notvalidated.json`) : elle sert aux tests du plugin, pas de référence de forme.
+- `health` : `routes` contient `reports/past-comments`.
+
 ## Couverture des réponses
 
 Routes avec schéma de réponse strict : `/health/public`, `/health`, `/errors`, `/roster`, `/students/files` (page et
 liste d'identifiants), `/timetable`, `/homework`, `/session/login`, `/jobs`, `/jobs/:id`, `/admin/update`,
 `/classlife/absences`, `/students/plans`, `/students/history`, `/collect`, `/collect/:id`, `/reports/periods`,
-`/reports/grid`, `/reports/positioning`, et le corps de toute erreur. Les autres routes ont leur schéma de requête dans `requests.json` ; leurs schémas de réponse restent à
+`/reports/grid`, `/reports/positioning`, `/reports/past-comments`, et le corps de toute erreur. Les autres routes ont leur schéma de requête dans `requests.json` ; leurs schémas de réponse restent à
 écrire (leurs types sont dans `src/normalise.ts`).

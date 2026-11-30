@@ -45,10 +45,16 @@ test("splitDisplayName separates upper-case last names", () => {
   assert.deepEqual(splitDisplayName("ÉLODIE"), { lastname: "ÉLODIE", firstname: "" });
 });
 
-test("every teacher function is configured by default", () => {
+// 0.19.0 (lot A3): the three functions of the report card comments of the previous years are NOT captured and have no
+// default name on purpose (GET /reports/past-comments answers capture_missing): they are the only ones.
+const NOT_CAPTURED = ["pastReportCard", "pastStudentsList", "pastYearsList"];
+
+test("every teacher function is configured by default, except the three that are not captured", () => {
   for (const [key, fn] of Object.entries(functions)) {
+    if (NOT_CAPTURED.includes(key)) continue;
     assert.ok(fn.name, `${key} has no Pronote function name`);
   }
+  assert.deepEqual(Object.entries(functions).filter(([, fn]) => !fn.name).map(([key]) => key).sort(), NOT_CAPTURED);
 });
 
 test("unconfigured teacher functions answer 501", () => {

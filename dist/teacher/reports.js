@@ -62,7 +62,7 @@ const text = (value) => {
     const raw = valueOf(value);
     return typeof raw === "string" ? raw.trim() : "";
 };
-const commentKind = (genre) => {
+export const commentKind = (genre) => {
     if (genre === 0)
         return "general";
     if (genre === 1 || genre === 2 || genre === 3 || genre === 8)
@@ -73,7 +73,7 @@ const commentKind = (genre) => {
         return "cpe";
     return "other";
 };
-const teachersOf = (item) => listOf(member(item, ["ListeProfesseurs", "listeProfesseurs", "professeurs"]))
+export const teachersOf = (item) => listOf(member(item, ["ListeProfesseurs", "listeProfesseurs", "professeurs"]))
     .map((teacher) => String(teacher?.L ?? "").trim())
     .filter(Boolean);
 const averagesOf = (item) => ({
@@ -84,7 +84,7 @@ const averagesOf = (item) => ({
     max: reportNumber(member(item, ["MoyenneSup", "MoyenneMax"])),
     status: reportStatus(member(item, ["MoyenneEleve"])),
 });
-const subjectLabel = (item) => String(valueOf(member(item, ["Matiere"]))?.L ?? item?.L ?? "").trim();
+export const subjectLabel = (item) => String(valueOf(member(item, ["Matiere"]))?.L ?? item?.L ?? "").trim();
 /** Assessments of a transcript subject (PageReleve; member names are candidates, never captured). */
 const assessmentsOf = (service) => listOf(member(service, ["ListeDevoirs", "listeDevoirs", "devoirs"])).map((item) => {
     const grade = member(item, ["Note", "note"]);

@@ -107,6 +107,10 @@ const defaults = {
     classPeriodsList: { name: "ListePeriodes", onglet: 25 },
     positioningSave: { name: "SaisiePositionnement", onglet: 25 },
     lsuSave: { name: "SaisieNoteLSU", onglet: 25 },
+    // 0.19.0: not captured, no name on purpose (GET /reports/past-comments answers capture_missing).
+    pastYearsList: { name: "", onglet: 227 },
+    pastStudentsList: { name: "", onglet: 227 },
+    pastReportCard: { name: "", onglet: 227 },
 };
 /** Keys of the configured functions (GET /pp/check?function=…). */
 export const FUNCTION_KEYS = Object.keys(defaults);

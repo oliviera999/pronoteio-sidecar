@@ -11,8 +11,8 @@ import { stateStore } from "./state.js";
 import { timeInfo } from "./time.js";
 import { webLoginGuard } from "./webLoginGuard.js";
 import { COMMIT, SIDECAR_VERSION, STARTED_AT } from "./version.js";
-/** Routes of the sidecar announced by GET /health (0.17.0). */
-export const SERVED_ROUTES = ["reports/periods", "reports/grid", "reports/positioning"];
+/** Routes of the sidecar announced by GET /health (0.17.0; 0.19.0: reports/past-comments, capture_missing until captured). */
+export const SERVED_ROUTES = ["reports/periods", "reports/grid", "reports/positioning", "reports/past-comments"];
 /** Public view: ok, version and short commit (the update script tells the new code from the old one with it). */
 export const publicHealth = () => ({ ok: true, version: SIDECAR_VERSION, commit: COMMIT ? COMMIT.slice(0, 7) : "" });
 export const fullHealth = (now = Date.now()) => {

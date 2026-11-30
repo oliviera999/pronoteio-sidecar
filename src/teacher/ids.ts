@@ -13,7 +13,9 @@ import { normalise } from "../normalise.js";
 export type IdKind =
   | "class" | "group" | "period" | "service" | "student" | "assessment" | "absence" | "lesson" | "planned"
   | "discussion" | "competency" | "news" | "document" | "quiz"
-  | "recipient" | "list" | "meeting" | "appointment" | "forumTopic" | "referential";
+  | "recipient" | "list" | "meeting" | "appointment" | "forumTopic" | "referential"
+  /** 0.19.0: previous school year ("y:2025-2026"), GET /reports/past-comments. */
+  | "year";
 
 const PREFIX: Record<IdKind, string> = {
   class: "c",
@@ -36,6 +38,7 @@ const PREFIX: Record<IdKind, string> = {
   appointment: "rdv",
   forumTopic: "ft",
   referential: "rf",
+  year: "y",
 };
 
 const MAX_KEY = 80;

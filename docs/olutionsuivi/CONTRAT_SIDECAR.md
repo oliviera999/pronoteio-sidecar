@@ -161,3 +161,42 @@ Correctif, ajouts seulement :
 - `POST /reports/comments` : `service` facultatif (identifiant stable `s:…`) pour choisir le service des appréciations
   de matière ; absent : comme avant ; inconnu : `404 service_not_found`.
 - Journal d'accès : le genre de `positionnement` (valeur saisie) n'est plus écrit dans la forme de requête.
+
+
+## 0.19.0 (chantier des appréciations 0.4.0, lot A3)
+
+Ajout seulement. Appréciations de bulletin des années précédentes (D48 de `mood_prod`), **chaîne à blanc** : la
+requête de l'onglet 227 n'est pas capturée.
+
+| Route | Rôle | Schéma |
+|---|---|---|
+| `GET /reports/past-comments?year&class&period` | appréciations par matière et générales d'une classe d'une année passée ; lecture seule | `contracts/routes/reports-past-comments.schema.json` |
+
+- Réponse : `{available, reason, validated: false, years: [{id, label}], classes: [{id, name}], periods: [{id, name}],
+  items: [{student, kind: "subject"|"general", subject, author, own, text}]}`. Les trois paramètres sont facultatifs
+  et s'emboîtent : rien → `years` ; `year` → + `classes` ; `class` → + `periods` ; `period` → + `items`.
+- **Tant que la capture manque** : `{available: false, reason: "capture_missing", validated: false, years: [],
+  classes: [], periods: [], items: []}`, HTTP 200, **aucun appel à Pronote**. C'est la réponse de la production. La
+  capture est « faite » pour le sidecar quand les trois clés `pastYearsList`, `pastStudentsList`, `pastReportCard`
+  sont nommées dans `PRONOTEIO_FUNCTIONS_FILE` (elles n'ont pas de nom par défaut).
+- Identifiants stables : `y:<année>` (`y:2025-2026`), `c:<classe>`, `p:<période>`, ceux que la réponse du niveau du
+  dessus a donnés. Inconnu : `404 year_not_found`, `class_not_found`, `period_not_found` (code `not_found`). `class`
+  ou `period` sans `year` : `400 year_required` ; `period` sans `class` : `400 class_required`.
+- Autres raisons (`available: false`, HTTP 200) : `access_denied` (onglet 227 absent des onglets du compte, droits
+  refusés, réponse vide ; `onglet`, `space`), `pronote_refused` (autre refus de Pronote), `format_unknown` + `shape`
+  (contrat 7.6). Les listes lues avant l'arrêt sont rendues.
+- `own` : l'unique auteur est le titulaire du compte (voir `sameTeacher`, `src/teacher/pastComments.ts`). `author` :
+  nom donné par Pronote, plusieurs professeurs séparés par `", "`, `""` si inconnu.
+- `GET /health` : `routes` contient `reports/past-comments` dès la 0.19.0, que la capture soit faite ou non : la
+  passerelle sait que la route existe, et lit `reason` pour savoir si elle répond.
+- Forme supposée, requêtes supposées : rien n'est validé. Fixtures de contrat : `reports-past-comments.json`
+  (`capture_missing`) et `reports-past-comments-notvalidated.json` (chaîne à blanc sur données inventées).
+
+Après la capture (`docs/pronoteio/prompt_capture_annees_passees.md`, dépôt `mood_prod`) :
+
+1. corriger dans `src/teacher/pastComments.ts` les quatre requêtes et les listes de noms candidats d'après la forme
+   réelle (la hiérarchie année → classe → période est elle-même une supposition : le client web envoie `{classe}` à
+   `ListeElevesBIA` et `{avecNotes, avecCompetences, listeElevesBIA}` à `BulletinBIA`) ;
+2. remplacer `test/fixtures/past-comments-notvalidated.json` par une fixture anonymisée de la forme réelle ;
+3. nommer les trois fonctions (défauts de `functions.ts` ou `PRONOTEIO_FUNCTIONS_FILE`) : la route quitte alors
+   `capture_missing`. `validated` reste `false` tant qu'une lecture n'a pas été confrontée à Pronote.

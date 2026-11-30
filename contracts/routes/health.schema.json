@@ -557,7 +557,7 @@
           "items": {
             "type": "string"
           },
-          "description": "0.17.0 : routes ajoutées pour le chantier olutionsuivi 0.3.0 (reports/periods, reports/grid, reports/positioning), pour que local_pronoteio sache ce que le sidecar sert."
+          "description": "0.17.0 : routes ajoutées pour le chantier olutionsuivi 0.3.0 (reports/periods, reports/grid, reports/positioning), pour que local_pronoteio sache ce que le sidecar sert. 0.19.0 : reports/past-comments (servie, mais capture_missing tant que la requête de l'onglet 227 n'est pas capturée)."
         }
       },
       "required": [
