@@ -1,5 +1,23 @@
 # Journal des versions — pronoteio-sidecar
 
+## 0.18.0 — chantier des appréciations 0.4.0 (lots A1 et A2) : générale de classe refusée clairement, lecture generalClassComment
+
+Ajouts seulement : aucune route ne perd un champ ; un code d'erreur change pour un cas qui n'a jamais abouti.
+
+- `POST /reports/comments` : un item `general` sans élève (générale **de la classe** du professeur principal, D51 de
+  `mood_prod`) répond `409 general_class_comment_unsupported` (code stable `forbidden`), **après** la vérification
+  `403 not_main_teacher`. Jusqu'à 0.17.1 : `400 general_comment_without_student`, trompeur. La requête Pronote de
+  cette saisie n'a jamais été capturée (`docs/pronoteio/prompt_capture_generale_classe.md` dans `mood_prod`) ; un
+  item `subject` sans élève reste l'appréciation de classe **du service** (onglet 25), inchangé.
+- Choix de la rubrique d'appréciation générale : à défaut d'une rubrique libre nommée « globale » ou « générale », la
+  seule nommée d'après le conseil est prise (« APPRECIATION DU CONSEIL DE CLASSE » en T06).
+- `GET /reports/comments` : `generalClassComment` (texte, ou `null`) et `generalClassCommentReason` (`""` quand lu,
+  `capture_missing` quand aucune page des générales ne porte d'élément de classe, `not_main_teacher`). Membres
+  candidats lus : `appreciationClasse`, `appreciationGleClasse`, `appreciationGeneraleClasse`,
+  `appreciationDeLaClasse` (forme jamais observée).
+- Tests (lot A2) : 17 textes de fixtures (majuscules accentuées, retour à la ligne, `<br>`, insécable, U+FEFF,
+  U+200B, forme décomposée, entité) suivis du décodage à la route : aucune première lettre perdue côté sidecar.
+
 ## 0.17.1 — chantier olutionsuivi 0.3.0 (lot N9s) : corrections de la relecture d'ensemble
 
 Correctif, ajouts seulement : aucune route ne perd un champ, aucun test existant ne change de sens (fixtures des
