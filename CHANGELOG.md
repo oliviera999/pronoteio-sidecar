@@ -1,5 +1,47 @@
 # Journal des versions — pronoteio-sidecar
 
+## 0.19.0 — chantier des appréciations 0.4.0 (lot A3) : appréciations des années précédentes, chaîne à blanc
+
+Ajout seulement : aucune route existante ne change de forme ni ne perd un champ (fixtures des contrats comparées
+avant/après, chemin par chemin : seuls changent la version, le commit, les horodatages, les identifiants tirés au
+hasard et les compteurs ; `GET /health` gagne une entrée dans `routes` et compte une session de test de plus).
+
+- `GET /reports/past-comments?year&class&period` (lecture seule, D48 de `mood_prod`) : appréciations de bulletin des
+  **années précédentes** (Espace Professeurs, onglet 227, `ListeElevesBIA` / `BulletinBIA`). **La requête réelle n'est
+  pas capturée** : la chaîne est écrite à blanc, sur une forme supposée, et **en production la route répond
+  `{"available":false,"reason":"capture_missing","validated":false,"years":[],"classes":[],"periods":[],"items":[]}`
+  sans émettre aucune requête vers Pronote**.
+- Réponse : `{available, reason, validated:false, years:[{id,label}], classes:[{id,name}], periods:[{id,name}],
+  items:[{student, kind:"subject"|"general", subject, author, own, text}]}`. Sans `year` : `years` seul ; avec
+  `year` : `classes` de cette année ; avec `class` : `periods` ; avec `period` : `items`. Identifiants stables
+  `y:2025-2026` (genre `year`, nouveau dans `src/teacher/ids.ts`), `c:T06`, `p:Trimestre 1`. Inconnu : `404
+  year_not_found`, `class_not_found`, `period_not_found` ; niveau demandé sans celui du dessus : `400 year_required`,
+  `class_required`.
+- `capture_missing` : trois clés de fonctions **facultatives et sans nom par défaut**, `pastYearsList`,
+  `pastStudentsList`, `pastReportCard` (`src/teacher/functions.ts`, onglet 227). Tant que l'une des trois n'est pas
+  nommée dans `PRONOTEIO_FUNCTIONS_FILE` (ou porte le nom d'une fonction de saisie), rien n'est demandé à Pronote.
+  Elles ne figurent pas dans `pronote-functions.example.json` (un test le vérifie). Les clés `pastReportStudents` et
+  `pastReports` (sondes de `GET /pp/check`) ne changent pas.
+- `own` : vrai quand l'unique professeur de la matière (ou l'auteur nommé d'une appréciation générale) est le titulaire
+  du compte de la session ; comparaison sans civilité, accents, casse ni ponctuation, l'initiale du prénom acceptée
+  (« M. DUPONT J. » pour « DUPONT Jean »). Faux si l'auteur est inconnu ou si la matière a plusieurs professeurs.
+  `kind: "general"` : appréciations générales et du conseil du pied de bulletin ; celles du CPE ne sont pas rendues.
+- Indisponibilités, jamais un 500 pour une forme inconnue : `access_denied` (onglet absent des onglets du compte, sans
+  appel ; droits refusés ou réponse vide de Pronote ; avec `onglet` et `space`), `pronote_refused` (autre refus de
+  Pronote, jamais son message), `format_unknown` avec `shape` (noms et types des membres, jamais une valeur : le code
+  du dépôt pour ce cas, contrat 7.6). Ce qui a été lu avant l'arrêt (années, classes, périodes) est rendu.
+- Chaîne supposée (`src/teacher/pastComments.ts`), une lecture par niveau, quatre au plus par requête : `pastYearsList
+  {}` → `listeAnnees` ; `pastStudentsList {annee}` → `listeClasses` ; `pastStudentsList {annee, classe}` →
+  `listePeriodes`, `listeEleves` ; `pastReportCard {annee, classe, periode, avecNotes:false, avecCompetences:false,
+  listeElevesBIA}` → `listeBulletins[]`, chaque bulletin lu comme un `PageBulletins`. Pas de cache.
+- `GET /health` : `routes` gagne `reports/past-comments`.
+- Contrats : schéma strict `reports-past-comments`, fixtures `reports-past-comments.json` (réponse de la production)
+  et `reports-past-comments-notvalidated.json` (chaîne à blanc), `requests.json`.
+- Tests : fixture **inventée** `test/fixtures/past-comments-notvalidated.json` (forme supposée, élèves « ELEVE E01 »…,
+  professeurs « PROF A »…), `test/past-comments.test.ts`, `test/past-comments-config.test.ts`.
+- Après la capture (`docs/pronoteio/prompt_capture_annees_passees.md` dans `mood_prod`) : corriger requêtes et
+  décodeurs sur la forme réelle, refaire la fixture, puis nommer les trois fonctions.
+
 ## 0.18.0 — chantier des appréciations 0.4.0 (lots A1 et A2) : générale de classe refusée clairement, lecture generalClassComment
 
 Ajouts seulement : aucune route ne perd un champ ; un code d'erreur change pour un cas qui n'a jamais abouti.

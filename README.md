@@ -1,7 +1,7 @@
 # pronoteio-sidecar
 
 Service Node.js (Fastify, Pawnote) qui fait le pont entre le plugin Moodle **local_pronoteio** (olution.info) et le
-Pronote du lycée, avec le compte enseignant lié. Version **0.18.0** — voir [CHANGELOG.md](CHANGELOG.md).
+Pronote du lycée, avec le compte enseignant lié. Version **0.19.0** — voir [CHANGELOG.md](CHANGELOG.md).
 
 - Hébergement : o2switch, cPanel « Setup Node.js App » (Phusion Passenger), fichier de démarrage `app.cjs`, code
   compilé versionné dans `dist/` (pas d'étape de build sur l'hôte).
@@ -243,6 +243,22 @@ des connexions web : `retry_after`), `pin_required` (la dernière connexion web 
 réussi depuis), `reopen_required` (une session web était ouverte et ne l'est plus : une connexion sans PIN peut être
 envoyée), `closed` (aucune depuis le démarrage). Rien n'appelle Pronote ni ne prolonge une session.
 
+### Appréciations des années précédentes (0.19.0, **non capturé**)
+
+Chantier des appréciations 0.4.0, lot A3 (D48 de `docs/olutionsuivi/DECISIONS.md`, dépôt `mood_prod`). Les bulletins des
+années précédentes sont dans l'Espace Professeurs, onglet 227 (`ListeElevesBIA`, `BulletinBIA`), mais **la requête
+réelle n'a pas été capturée** : la chaîne est écrite à blanc, sur une forme supposée (`src/teacher/pastComments.ts`).
+
+| Route | Exemple |
+| --- | --- |
+| `GET /reports/past-comments[?year=y%3A2025-2026[&class=c%3AT06[&period=p%3ATrimestre%201]]]` | Lecture seule. **En production : `{"available":false,"reason":"capture_missing","validated":false,"years":[],"classes":[],"periods":[],"items":[]}`, sans aucun appel à Pronote.** Une fois les fonctions déclarées : `{available, reason, validated:false, years:[{id:"y:2025-2026", label}], classes:[{id:"c:T06", name}], periods:[{id:"p:Trimestre 1", name}], items:[{student:"NOM Prénom", kind:"subject"\|"general", subject, author, own, text}]}`. Sans `year` : `years` seul ; avec `year` : `classes` ; avec `class` : `periods` ; avec `period` : `items` (une appréciation par matière et par élève, et l'appréciation générale ou du conseil, `subject:""`). `own` : l'unique auteur est le titulaire du compte. Identifiant inconnu : `404 year_not_found`, `class_not_found`, `period_not_found` ; `400 year_required`, `class_required`. Indisponible sans 500 : `access_denied` (+ `onglet`, `space`), `pronote_refused`, `format_unknown` (+ `shape`). Jamais en cache. |
+
+Fonctions (`PRONOTEIO_FUNCTIONS_FILE`), **sans nom par défaut** et absentes de `pronote-functions.example.json` tant que
+la capture manque : `pastYearsList` (liste des années, fonction inconnue), `pastStudentsList` (classes d'une année, puis
+périodes et élèves d'une classe ; supposée `ListeElevesBIA`, 227), `pastReportCard` (bulletins ; supposée `BulletinBIA`,
+227). Tant que l'une des trois n'a pas de nom, la route reste `capture_missing`. Ne les déclarer qu'après la capture et
+la correction des décodeurs : `validated` reste `false` jusqu'à une lecture confrontée à Pronote.
+
 En-têtes de réponse : `X-Cache` (hit/miss), `Retry-After` (429), `X-Pronoteio-Pronote-Version`,
 `X-Pronoteio-Pronote-Validated`, `X-Pronoteio-Duplicate` (seconde livraison servie). En-tête de requête facultatif
 `X-Pronoteio-Contract: 2` (ou `contract=2` dans `X-Pronoteio-Client`) : un écart à la relecture d'une écriture est
@@ -296,4 +312,7 @@ Le sidecar manipule des données de mineurs (fiches, notes, absences) pour le co
   SHA-256.
 - Fichiers écrits : chaîne de jetons chiffrée, état non personnel, verrou, journaux (voir
   [docs/deploiement-o2switch.md](docs/deploiement-o2switch.md)).
+- 0.19.0 : `GET /reports/past-comments` (appréciations nominatives des années précédentes, y compris celles de
+  collègues) ne passe pas par le cache des lectures et n'est pas proposée aux tâches ; tant que sa requête n'est pas
+  capturée, elle ne lit rien dans Pronote.
 - Fixtures de test et de contrats : noms fictifs, aucune donnée réelle.

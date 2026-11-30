@@ -1,0 +1,685 @@
+{
+ "__fixture": {
+  "validated": false,
+  "notvalidated": true,
+  "note": "FIXTURE INVENTÉE, FORME SUPPOSÉE. Aucune de ces réponses n'a été capturée sur un serveur Pronote : les bulletins des années précédentes (Espace Professeurs, onglet 227, ListeElevesBIA / BulletinBIA) n'ont été vus que vides, sur la démo, le 21/11/2026. Les noms de membres sont calqués sur les réponses voisines déjà en fixture (PageBulletins de report-card-terminale.json : ListeServices, ListeAppreciations, ListeElements[].ListeProfesseurs, ObjetListeAppreciations ; listes de ListePeriodes et de ListeEleves). Le nom de fonction « ListeAnneesBIA », les membres listeAnnees, listeClasses, listeBulletins et le membre « auteur » d'une appréciation générale sont inventés. Élèves, professeurs et textes sont fictifs. À remplacer par la forme réelle après la capture (docs/pronoteio/prompt_capture_annees_passees.md dans mood_prod).",
+  "functions": {
+   "pastYearsList": {
+    "name": "ListeAnneesBIA",
+    "onglet": 227
+   },
+   "pastStudentsList": {
+    "name": "ListeElevesBIA",
+    "onglet": 227
+   },
+   "pastReportCard": {
+    "name": "BulletinBIA",
+    "onglet": 227
+   }
+  },
+  "holder": "PROF A",
+  "requests": {
+   "ListeAnneesBIA": "{} -> years",
+   "ListeElevesBIA": "{ annee } -> classes[annee.L] ; { annee, classe } -> class[classe.L]",
+   "BulletinBIA": "{ annee, classe, periode, avecNotes: false, avecCompetences: false, listeElevesBIA } -> reports (2025-2026, T06, Trimestre 1)"
+  }
+ },
+ "years": {
+  "listeAnnees": {
+   "_T": 24,
+   "V": [
+    {
+     "N": "300#a2025",
+     "L": "2025-2026"
+    },
+    {
+     "N": "300#a2024",
+     "L": "2024-2025"
+    }
+   ]
+  }
+ },
+ "classes": {
+  "2025-2026": {
+   "listeClasses": {
+    "_T": 24,
+    "V": [
+     {
+      "N": "23#bt06",
+      "G": 1,
+      "L": "T06"
+     },
+     {
+      "N": "23#bt11",
+      "G": 1,
+      "L": "T11"
+     },
+     {
+      "N": "23#b205",
+      "G": 1,
+      "L": "205"
+     }
+    ]
+   }
+  },
+  "2024-2025": {
+   "listeClasses": {
+    "_T": 24,
+    "V": [
+     {
+      "N": "23#at06",
+      "G": 1,
+      "L": "T06"
+     },
+     {
+      "N": "23#a205",
+      "G": 1,
+      "L": "205"
+     }
+    ]
+   }
+  }
+ },
+ "class": {
+  "T06": {
+   "listePeriodes": {
+    "_T": 24,
+    "V": [
+     {
+      "N": "105#bt1",
+      "G": 2,
+      "L": "Trimestre 1"
+     },
+     {
+      "N": "105#bt2",
+      "G": 2,
+      "L": "Trimestre 2"
+     },
+     {
+      "N": "105#bt3",
+      "G": 2,
+      "L": "Trimestre 3"
+     }
+    ]
+   },
+   "listeEleves": {
+    "_T": 24,
+    "V": [
+     {
+      "N": "4#bia1",
+      "G": 4,
+      "L": "ELEVE E01"
+     },
+     {
+      "N": "4#bia2",
+      "G": 4,
+      "L": "ELEVE E02"
+     },
+     {
+      "N": "4#bia3",
+      "G": 4,
+      "L": "ELEVE E03"
+     },
+     {
+      "N": "4#bia4",
+      "G": 4,
+      "L": "ELEVE E04"
+     }
+    ]
+   }
+  },
+  "T11": {
+   "listePeriodes": {
+    "_T": 24,
+    "V": [
+     {
+      "N": "105#bt1",
+      "G": 2,
+      "L": "Trimestre 1"
+     },
+     {
+      "N": "105#bt2",
+      "G": 2,
+      "L": "Trimestre 2"
+     },
+     {
+      "N": "105#bt3",
+      "G": 2,
+      "L": "Trimestre 3"
+     }
+    ]
+   },
+   "listeEleves": {
+    "_T": 24,
+    "V": []
+   }
+  },
+  "205": {
+   "listePeriodes": {
+    "_T": 24,
+    "V": [
+     {
+      "N": "105#bt1",
+      "G": 2,
+      "L": "Trimestre 1"
+     },
+     {
+      "N": "105#bt2",
+      "G": 2,
+      "L": "Trimestre 2"
+     },
+     {
+      "N": "105#bt3",
+      "G": 2,
+      "L": "Trimestre 3"
+     }
+    ]
+   },
+   "listeEleves": {
+    "_T": 24,
+    "V": [
+     {
+      "N": "4#bia4",
+      "G": 4,
+      "L": "ELEVE E04"
+     }
+    ]
+   }
+  }
+ },
+ "reports": {
+  "listeBulletins": {
+   "_T": 24,
+   "V": [
+    {
+     "eleve": {
+      "_T": 24,
+      "V": {
+       "N": "4#bia1",
+       "G": 4,
+       "L": "ELEVE E01"
+      }
+     },
+     "ListeServices": {
+      "_T": 24,
+      "V": [
+       {
+        "L": "ENSEIGNEMENT SCIENTIFIQUE",
+        "N": "13#s1",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "ENSEIGNEMENT SCIENTIFIQUE",
+          "N": "21#m1"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "15,50"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "Trimestre solide, une participation régulière et pertinente.",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        },
+        "ListeElements": {
+         "_T": 24,
+         "V": [
+          {
+           "ListeProfesseurs": {
+            "_T": 24,
+            "V": [
+             {
+              "L": "PROF A",
+              "N": "109#profa"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       {
+        "L": "PHILOSOPHIE",
+        "N": "13#s2",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "PHILOSOPHIE",
+          "N": "21#m2"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "12,00"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "Des analyses fines, à développer davantage à l'écrit.",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        },
+        "ListeElements": {
+         "_T": 24,
+         "V": [
+          {
+           "ListeProfesseurs": {
+            "_T": 24,
+            "V": [
+             {
+              "L": "PROF B",
+              "N": "109#profb"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       {
+        "L": "EPS",
+        "N": "13#s3",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "EPS",
+          "N": "21#m3"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "12,00"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "Engagement constant dans toutes les activités.",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        },
+        "ListeElements": {
+         "_T": 24,
+         "V": [
+          {
+           "ListeProfesseurs": {
+            "_T": 24,
+            "V": [
+             {
+              "L": "PROF A",
+              "N": "109#profa"
+             },
+             {
+              "L": "PROF D",
+              "N": "109#profd"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "ObjetListeAppreciations": {
+      "_T": 24,
+      "V": {
+       "Editable": false,
+       "ListeAppreciations": {
+        "_T": 24,
+        "V": [
+         {
+          "L": "Excellent trimestre, félicitations du conseil de classe.",
+          "N": "1",
+          "G": 0,
+          "Intitule": "Appréciation générale",
+          "auteur": {
+           "_T": 24,
+           "V": {
+            "L": "PROF A",
+            "N": "109#profa"
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "eleve": {
+      "_T": 24,
+      "V": {
+       "N": "4#bia2",
+       "G": 4,
+       "L": "ELEVE E02"
+      }
+     },
+     "ListeServices": {
+      "_T": 24,
+      "V": [
+       {
+        "L": "ENSEIGNEMENT SCIENTIFIQUE",
+        "N": "13#s1",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "ENSEIGNEMENT SCIENTIFIQUE",
+          "N": "21#m1"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "11,00"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "Ensemble correct ; le travail personnel doit gagner en régularité.",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        },
+        "ListeElements": {
+         "_T": 24,
+         "V": [
+          {
+           "ListeProfesseurs": {
+            "_T": 24,
+            "V": [
+             {
+              "L": "PROF A",
+              "N": "109#profa"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       {
+        "L": "HISTOIRE-GEOGRAPHIE",
+        "N": "13#s4",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "HISTOIRE-GEOGRAPHIE",
+          "N": "21#m4"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "12,00"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "Bon trimestre, des connaissances solides.",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        },
+        "ListeElements": {
+         "_T": 24,
+         "V": [
+          {
+           "ListeProfesseurs": {
+            "_T": 24,
+            "V": [
+             {
+              "L": "PROF C",
+              "N": "109#profc"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       {
+        "L": "ANGLAIS LV1",
+        "N": "13#s5",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "ANGLAIS LV1",
+          "N": "21#m5"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "12,00"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "Participation trop discrète à l'oral.",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "ObjetListeAppreciations": {
+      "_T": 24,
+      "V": {
+       "Editable": false,
+       "ListeAppreciations": {
+        "_T": 24,
+        "V": [
+         {
+          "L": "Trimestre satisfaisant, à confirmer.",
+          "N": "1",
+          "G": 0,
+          "Intitule": "Appréciation générale"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "eleve": {
+      "_T": 24,
+      "V": {
+       "N": "4#bia3",
+       "G": 4,
+       "L": "ELEVE E03"
+      }
+     },
+     "ListeServices": {
+      "_T": 24,
+      "V": [
+       {
+        "L": "ENSEIGNEMENT SCIENTIFIQUE",
+        "N": "13#s1",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "ENSEIGNEMENT SCIENTIFIQUE",
+          "N": "21#m1"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "08,50"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        },
+        "ListeElements": {
+         "_T": 24,
+         "V": [
+          {
+           "ListeProfesseurs": {
+            "_T": 24,
+            "V": [
+             {
+              "L": "PROF A",
+              "N": "109#profa"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       {
+        "L": "PHILOSOPHIE",
+        "N": "13#s2",
+        "Matiere": {
+         "_T": 24,
+         "V": {
+          "L": "PHILOSOPHIE",
+          "N": "21#m2"
+         }
+        },
+        "MoyenneEleve": {
+         "_T": 10,
+         "V": "12,00"
+        },
+        "MoyenneClasse": {
+         "_T": 10,
+         "V": "11,50"
+        },
+        "ListeAppreciations": {
+         "_T": 24,
+         "V": [
+          {
+           "L": "Résultats fragiles, il faut reprendre les méthodes.",
+           "N": "0",
+           "G": 1
+          }
+         ]
+        },
+        "ListeElements": {
+         "_T": 24,
+         "V": [
+          {
+           "ListeProfesseurs": {
+            "_T": 24,
+            "V": [
+             {
+              "L": "PROF B",
+              "N": "109#profb"
+             }
+            ]
+           }
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "ObjetListeAppreciations": {
+      "_T": 24,
+      "V": {
+       "Editable": false,
+       "ListeAppreciations": {
+        "_T": 24,
+        "V": [
+         {
+          "L": "Le conseil attend un sursaut au prochain trimestre.",
+          "N": "1",
+          "G": 1,
+          "Intitule": "APPRECIATION DU CONSEIL DE CLASSE",
+          "auteur": {
+           "_T": 24,
+           "V": {
+            "L": "PROF B",
+            "N": "109#profb"
+           }
+          }
+         },
+         {
+          "L": "Trois retards ce trimestre.",
+          "N": "2",
+          "G": 7,
+          "Intitule": "Appréciation CPE"
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "eleve": {
+      "_T": 24,
+      "V": {
+       "N": "4#bia4",
+       "G": 4,
+       "L": "ELEVE E04"
+      }
+     },
+     "ListeServices": {
+      "_T": 24,
+      "V": []
+     },
+     "ObjetListeAppreciations": {
+      "_T": 24,
+      "V": {
+       "Editable": false,
+       "ListeAppreciations": {
+        "_T": 24,
+        "V": []
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

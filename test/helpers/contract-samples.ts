@@ -135,6 +135,14 @@ export const contractSamples = async (): Promise<Record<string, unknown>> => {
   samples["reports-positioning"] = await json(post(app, "/reports/positioning", positioning, sixthId));
   samples["error-lsu-out-of-range"] = await json(post(app, "/reports/positioning",
     { ...positioning, items: [{ student: "ELEVE E02", kind: "lsu", value: "120" }] }, sixthId));
+  // 0.19.0 (lot A3): report card comments of the previous years. First what production answers (the functions are not
+  // captured: capture_missing, no call), then the whole chain on the INVENTED fixture (supposed shapes, not validated).
+  const { pastSession, withPastFunctions } = await import("./past-comments-fixtures.js");
+  const pastLogin = { ...login, username: "prof-contrats-annees" };
+  const pastId = createSession(pastSession(), { key: accountKey(pastLogin.url, pastLogin.username, pastLogin.deviceuuid), login: pastLogin });
+  const pastUrl = "/reports/past-comments?year=y%3A2025-2026&class=c%3AT06&period=p%3ATrimestre%201";
+  samples["reports-past-comments"] = await json(get(app, pastUrl, pastId));
+  samples["reports-past-comments-notvalidated"] = await withPastFunctions(() => json(get(app, pastUrl, pastId)));
   samples.health = await json(get(app, "/health"));
   setWebLogin(null);
   webLoginGuard.reset();

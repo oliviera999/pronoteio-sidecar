@@ -29,6 +29,7 @@ export { writeAttendance } from "./absencesWrite.js";
 export { changeLesson } from "./lessonWrite.js";
 export { resources, roster } from "./roster.js";
 export { classResults, reportContext, reports, reportsPage } from "./reports.js";
+export { pastComments } from "./pastComments.js";
 export { lessons } from "./timetable.js";
 export { classPeriods, reportGrid } from "./reportGrid.js";
 export { writePositioning } from "./positioningWrite.js";

@@ -215,7 +215,17 @@ export type FunctionKey =
   /** 0.17.0: positioning of a student in a service (SaisiePositionnement, tab 25; capture of 24/11/2026). */
   | "positioningSave"
   /** 0.17.0: LSU mark of a student in a service (SaisieNoteLSU, tab 25; capture of 24/11/2026). */
-  | "lsuSave";
+  | "lsuSave"
+  /* ---- 0.19.0 (lot A3, D48): report card comments of the previous years (tab 227), GET /reports/past-comments.
+   * NOT CAPTURED: the three keys have NO default name, and the route answers capture_missing without any call to Pronote
+   * until the three are named in PRONOTEIO_FUNCTIONS_FILE, once the real requests are captured. They are distinct from
+   * pastReportStudents and pastReports above, which only serve the probes of GET /pp/check (answers never seen). ---- */
+  /** Previous school years readable by the account (function name unknown). */
+  | "pastYearsList"
+  /** Classes of a previous year, then periods and students of one of them (supposedly ListeElevesBIA, tab 227). */
+  | "pastStudentsList"
+  /** Report cards of the students of a previous year, class and period (supposedly BulletinBIA, tab 227). */
+  | "pastReportCard";
 
 /**
  * Values read from the PRONOTE 2026.2 teacher client (tabs: 23 grade entry, 105 student list, 113 call sheet,
@@ -310,6 +320,10 @@ const defaults: Record<FunctionKey, TeacherFunction> = {
   classPeriodsList: { name: "ListePeriodes", onglet: 25 },
   positioningSave: { name: "SaisiePositionnement", onglet: 25 },
   lsuSave: { name: "SaisieNoteLSU", onglet: 25 },
+  // 0.19.0: not captured, no name on purpose (GET /reports/past-comments answers capture_missing).
+  pastYearsList: { name: "", onglet: 227 },
+  pastStudentsList: { name: "", onglet: 227 },
+  pastReportCard: { name: "", onglet: 227 },
 };
 
 /** Keys of the configured functions (GET /pp/check?function=…). */

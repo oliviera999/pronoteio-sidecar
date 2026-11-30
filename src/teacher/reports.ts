@@ -66,7 +66,7 @@ const text = (value: unknown): string => {
   return typeof raw === "string" ? raw.trim() : "";
 };
 
-const commentKind = (genre: unknown): ReportComment["kind"] => {
+export const commentKind = (genre: unknown): ReportComment["kind"] => {
   if (genre === 0) return "general";
   if (genre === 1 || genre === 2 || genre === 3 || genre === 8) return "council";
   if (genre === 4 || genre === 5 || genre === 6) return "comment";
@@ -74,7 +74,7 @@ const commentKind = (genre: unknown): ReportComment["kind"] => {
   return "other";
 };
 
-const teachersOf = (item: any): string[] =>
+export const teachersOf = (item: any): string[] =>
   listOf<any>(member(item, ["ListeProfesseurs", "listeProfesseurs", "professeurs"]))
     .map((teacher) => String(teacher?.L ?? "").trim())
     .filter(Boolean);
@@ -88,7 +88,7 @@ const averagesOf = (item: any) => ({
   status: reportStatus(member(item, ["MoyenneEleve"])),
 });
 
-const subjectLabel = (item: any): string =>
+export const subjectLabel = (item: any): string =>
   String((valueOf(member(item, ["Matiere"])) as any)?.L ?? item?.L ?? "").trim();
 
 /** Assessments of a transcript subject (PageReleve; member names are candidates, never captured). */

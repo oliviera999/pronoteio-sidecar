@@ -56,6 +56,8 @@ const CONTRACT_OF: Record<string, string> = {
   "reports-grid": "reports-grid",
   "reports-positioning": "reports-positioning",
   "error-lsu-out-of-range": "error",
+  "reports-past-comments": "reports-past-comments",
+  "reports-past-comments-notvalidated": "reports-past-comments",
 };
 
 test("every answer of the sidecar matches its contract (live answers and contracts/fixtures)", async () => {

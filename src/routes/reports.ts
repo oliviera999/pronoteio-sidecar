@@ -3,6 +3,7 @@ import { config } from "../config.js";
 import { HttpError } from "../errors.js";
 import { requireSession } from "../session.js";
 import type { CommentsWrite } from "../teacher/commentsWrite.js";
+import type { PastCommentsQuery } from "../teacher/pastComments.js";
 import type { PositioningWrite } from "../teacher/positioningWrite.js";
 import * as teacher from "../teacher/index.js";
 import { MAX_REPORTS, REPORT_SOURCES, type ReportSource } from "../teacher/reports.js";
@@ -36,6 +37,26 @@ export default async function reportsRoutes(app: FastifyInstance): Promise<void>
       const { resource, period, student, offset, limit } = request.query;
       return teacher.reportComments(requireSession(request), resource, period, { student, offset, limit });
     },
+  );
+
+  // 0.19.0 (lot A3, D48): report card comments of the previous years (tab 227). NOT CAPTURED: answers capture_missing
+  // without any call to Pronote until its three functions are named (src/teacher/pastComments.ts). Read only.
+  app.get<{ Querystring: PastCommentsQuery }>(
+    "/reports/past-comments",
+    {
+      schema: {
+        querystring: {
+          type: "object",
+          properties: {
+            // Stable ids of the answer one level above: "y:2025-2026", "c:T06", "p:Trimestre 1". "" is "not given".
+            year: { type: "string", maxLength: 100, default: "" },
+            class: { type: "string", maxLength: 300, default: "" },
+            period: { type: "string", maxLength: 200, default: "" },
+          },
+        },
+      },
+    },
+    async (request) => teacher.pastComments(requireSession(request), request.query),
   );
 
   // 0.12.0: results of the class, every subject (ResultatsClasses, not validated).

@@ -1,0 +1,168 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "reports-past-comments.schema.json",
+  "title": "GET /reports/past-comments",
+  "method": "GET",
+  "url": "/reports/past-comments",
+  "fixture": [
+    "fixtures/reports-past-comments.json",
+    "fixtures/reports-past-comments-notvalidated.json"
+  ],
+  "description": "0.19.0 (chantier appréciations 0.4.0, lot A3, D48) : appréciations de bulletin des années précédentes (Espace Professeurs, onglet 227). NON CAPTURÉ : tant que les trois fonctions pastYearsList, pastStudentsList et pastReportCard ne sont pas nommées dans PRONOTEIO_FUNCTIONS_FILE, la route répond available:false, reason:\"capture_missing\", listes vides, sans aucun appel à Pronote (fixture reports-past-comments.json : c'est la réponse de la production). La fixture reports-past-comments-notvalidated.json est la chaîne déroulée à blanc sur une forme SUPPOSÉE et des données inventées. validated vaut toujours false. Sans year : years seulement ; avec year : classes ; avec class : periods ; avec period : items. Identifiant inconnu : 404 year_not_found, class_not_found, period_not_found ; niveau demandé sans celui du dessus : 400 year_required, class_required.",
+  "properties": {
+    "response": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "",
+            "capture_missing",
+            "access_denied",
+            "pronote_refused",
+            "format_unknown"
+          ],
+          "description": "\"\" quand available est vrai. capture_missing : fonctions non capturées (aucun appel). access_denied : onglet fermé au compte ou droits refusés par Pronote (onglet, space). pronote_refused : autre refus de Pronote. format_unknown : réponse de forme inattendue (shape)."
+        },
+        "validated": {
+          "const": false,
+          "description": "Toujours false : rien de cette chaîne n'a été vu sur un serveur réel."
+        },
+        "years": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Années précédentes lisibles, identifiant stable y:<libellé> (y:2025-2026)."
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Classes de l'année demandée, identifiant stable c:<nom> ; vide sans year."
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Périodes de la classe demandée, identifiant stable p:<nom> ; vide sans class."
+        },
+        "items": {
+          "type": "array",
+          "description": "Appréciations de la classe pour la période demandée ; vide sans period.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "student": {
+                "type": "string",
+                "description": "NOM Prénom, tel que Pronote le donne."
+              },
+              "kind": {
+                "enum": [
+                  "subject",
+                  "general"
+                ]
+              },
+              "subject": {
+                "type": "string",
+                "description": "Matière en clair ; \"\" pour general."
+              },
+              "author": {
+                "type": "string",
+                "description": "Professeur tel que Pronote le nomme, plusieurs séparés par \", \" ; \"\" si inconnu."
+              },
+              "own": {
+                "type": "boolean",
+                "description": "L'unique auteur est le titulaire du compte de la session ; false si inconnu ou si le service a plusieurs professeurs."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "student",
+              "kind",
+              "subject",
+              "author",
+              "own",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Seulement avec format_unknown : chemins et types des membres de la réponse non comprise, jamais une valeur."
+        },
+        "onglet": {
+          "type": "integer",
+          "description": "Seulement avec access_denied : onglet refusé."
+        },
+        "space": {
+          "enum": [
+            "mobile",
+            "web"
+          ],
+          "description": "Seulement avec access_denied : espace de la session, quand il est connu."
+        }
+      },
+      "required": [
+        "available",
+        "reason",
+        "validated",
+        "years",
+        "classes",
+        "periods",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,13 +1,13 @@
 {
   "ok": true,
-  "version": "0.18.0",
-  "commit": "5dcb52fdc690e243cc5951090929193db68b2f91",
+  "version": "0.19.0",
+  "commit": "c8f333f04d4aa0a645cf7c15a1e6bf75862b20a2",
   "node": "22.23.5",
-  "startedAt": "2026-11-30T07:08:26.313Z",
+  "startedAt": "2026-11-30T13:15:01.326Z",
   "uptimeSeconds": 9,
   "starts": 0,
   "process": {
-    "pid": 236,
+    "pid": 9640,
     "primary": true,
     "holder": null,
     "lockFile": "off",
@@ -24,45 +24,54 @@
     "icu": "78.3",
     "hostTimezone": "UTC",
     "hostTzEnv": null,
-    "localNow": "2026-11-30 07:08"
+    "localNow": "2026-11-30 13:15"
   },
   "writeMode": "simulate",
   "routes": [
     "reports/periods",
     "reports/grid",
-    "reports/positioning"
+    "reports/positioning",
+    "reports/past-comments"
   ],
   "session": {
-    "open": 4,
+    "open": 5,
     "states": [
       {
         "state": "open",
         "space": "mobile",
-        "ageSeconds": 8,
-        "idleSeconds": 2,
+        "ageSeconds": 9,
+        "idleSeconds": 3,
         "reconnects": 0,
         "lastReconnect": null
       },
       {
         "state": "open",
         "space": "web",
-        "ageSeconds": 1,
-        "idleSeconds": 1,
+        "ageSeconds": 2,
+        "idleSeconds": 2,
         "reconnects": 0,
         "lastReconnect": null
       },
       {
         "state": "open",
         "space": "mobile",
-        "ageSeconds": 1,
-        "idleSeconds": 1,
+        "ageSeconds": 2,
+        "idleSeconds": 2,
         "reconnects": 0,
         "lastReconnect": null
       },
       {
         "state": "open",
         "space": "mobile",
-        "ageSeconds": 1,
+        "ageSeconds": 2,
+        "idleSeconds": 0,
+        "reconnects": 0,
+        "lastReconnect": null
+      },
+      {
+        "state": "open",
+        "space": "mobile",
+        "ageSeconds": 0,
         "idleSeconds": 0,
         "reconnects": 0,
         "lastReconnect": null
@@ -82,10 +91,10 @@
   },
   "queue": {
     "size": 0,
-    "averageWaitMs": 210,
-    "tokens": 27.8,
-    "lastMinute": 34,
-    "served": 34,
+    "averageWaitMs": 199,
+    "tokens": 56.5,
+    "lastMinute": 38,
+    "served": 38,
     "refused": 0,
     "limits": {
       "perMinute": 120,
@@ -147,49 +156,49 @@
       "error": "lsu_out_of_range",
       "route": "/reports/positioning",
       "status": 400,
-      "at": "2026-11-30T07:08:34.869Z"
+      "at": "2026-11-30T13:15:09.850Z"
     },
     {
       "code": "web_session_required",
       "error": "web_session_required",
       "route": "/competencies",
       "status": 409,
-      "at": "2026-11-30T07:08:33.658Z"
+      "at": "2026-11-30T13:15:08.642Z"
     },
     {
       "code": "web_login_backoff",
       "error": "web_login_backoff",
       "route": "/session/login",
       "status": 429,
-      "at": "2026-11-30T07:08:33.657Z"
+      "at": "2026-11-30T13:15:08.641Z"
     },
     {
       "code": "pronote_unavailable",
       "error": "pronote_error",
       "route": "/session/login",
       "status": 502,
-      "at": "2026-11-30T07:08:33.655Z"
+      "at": "2026-11-30T13:15:08.640Z"
     },
     {
       "code": "collect_running",
       "error": "collect_running",
       "route": "/collect",
       "status": 409,
-      "at": "2026-11-30T07:08:29.038Z"
+      "at": "2026-11-30T13:15:04.028Z"
     },
     {
       "code": "session_expired",
       "error": "session_expired",
       "route": "/roster",
       "status": 401,
-      "at": "2026-11-30T07:08:27.527Z"
+      "at": "2026-11-30T13:15:02.519Z"
     },
     {
       "code": "validation_failed",
       "error": "invalid_request",
       "route": "/roster",
       "status": 400,
-      "at": "2026-11-30T07:08:27.525Z"
+      "at": "2026-11-30T13:15:02.517Z"
     }
   ]
 }
