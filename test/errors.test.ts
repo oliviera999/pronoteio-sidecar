@@ -17,6 +17,8 @@ const cases: [number, string, string, Record<string, unknown>?][] = [
   [503, "pronote_unavailable", "pronote_unavailable", { reason: "second_process" }],
   [502, "pronote_format_changed:PageEmploiDuTemps:ListeCours", "pronote_format_changed"],
   [409, "pronote_format_changed", "pronote_format_changed", { reason: "unvalidated_version" }],
+  // 0.20.0: the local refusal of a write on an unvalidated version has its own code.
+  [409, "pronote_version_unvalidated", "pronote_version_unvalidated", { reason: "unvalidated_version", pronoteversion: "2026.3.1" }],
   [404, "lesson_not_found", "not_found"],
   [404, "student_not_found", "not_found"],
   [409, "lesson_ambiguous:l:2026-11-12 17:10|T06|AP|r:B12 ; l:2026-11-12 17:10|T06|AP|r:B14", "ambiguous"],
@@ -50,7 +52,7 @@ test("every stable code is produced by a simulated case, the historical error is
     produced.add(String(body.code));
   }
   assert.deepEqual([...produced].sort(), ERROR_CODES.map((item) => item.code).sort());
-  const ambiguous = errorBody(409, cases[11][1]);
+  const ambiguous = errorBody(409, cases[12][1]);
   assert.deepEqual(ambiguous.candidates, ["l:2026-11-12 17:10|T06|AP|r:B12", "l:2026-11-12 17:10|T06|AP|r:B14"]);
   assert.deepEqual(errorBody(400, "validation_failed:local.date").fields, ["local.date"]);
   assert.equal(errorBody(429, "rate_limited", new RateLimitedError(3).extra).retry_after, 3);

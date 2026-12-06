@@ -10,6 +10,10 @@
  * to Pronote (webLoginGuard.ts); web_session_required carries the same two members during that back-off.
  * 0.16.0: collect_running (409, collectid), answered to a second grouped read of an account (collect.ts) and to the
  * read of a block that is not read yet (error collect_block_not_ready).
+ * 0.20.0: pronote_version_unvalidated (409, reason, pronoteversion, validated, base), the local refusal of a write on a
+ * Pronote version that is not validated, answered without any call to Pronote. Until 0.19.0 that refusal said
+ * pronote_format_changed (reason unvalidated_version), which reads as a change of the answers of Pronote: that code
+ * now only says that Pronote answered in an unexpected shape.
  */
 export const ERROR_CODES = [
     { code: "rate_limited", status: 429, message: "Trop d'appels à Pronote : la file d'attente est pleine pour le moment.",
@@ -24,7 +28,11 @@ export const ERROR_CODES = [
         action: "Réessayer plus tard.", members: ["reason"] },
     { code: "pronote_format_changed", status: 502, message: "Le format de Pronote a changé : la réponse n'est pas celle attendue.",
         action: "Ne pas réessayer : mettre à jour le sidecar (route et champ en cause dans function et field).",
-        members: ["function", "field", "reason", "pronoteversion"] },
+        members: ["function", "field", "pronoteversion"] },
+    { code: "pronote_version_unvalidated", status: 409,
+        message: "Écriture refusée par le sidecar avant tout appel à Pronote : cette version de Pronote n'est pas validée pour les écritures (les lectures restent possibles).",
+        action: "Ne pas réessayer tel quel : vérifier les lectures sur cette version puis l'ajouter à PRONOTEIO_VALIDATED_VERSIONS, ou mettre à jour le sidecar.",
+        members: ["reason", "pronoteversion", "validated", "base"] },
     { code: "not_found", status: 404, message: "Élément introuvable dans Pronote.", action: "Relire la liste avant de réessayer.", members: [] },
     { code: "ambiguous", status: 409, message: "Plusieurs éléments correspondent : préciser lequel.",
         action: "Choisir parmi candidates et renvoyer avec l'identifiant complet.", members: ["candidates"] },

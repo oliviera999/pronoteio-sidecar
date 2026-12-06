@@ -41,6 +41,7 @@ Toutes sont décrites dans [.env.example](.env.example). Principales :
 | `PRONOTEIO_MAX_CALLS_PER_MINUTE`, `PRONOTEIO_RATE_BURST`, `PRONOTEIO_MIN_SPACING_MS`, `PRONOTEIO_QUEUE_MAX_WAIT` | 120, 30, 150, 20 | Débit vers Pronote et attente maximale dans la file. |
 | `PRONOTEIO_CACHE_TTL`, `PRONOTEIO_CACHE_TTLS`, `PRONOTEIO_CACHE_MAX_MB` | 60, —, 20 | Cache mémoire des lectures. |
 | `PRONOTEIO_VALIDATED_VERSIONS`, `PRONOTEIO_ALLOW_UNVALIDATED_WRITES` | 2026.2.8, false | Versions de Pronote validées. |
+| `PRONOTEIO_STRICT_VERSIONS` | false | 0.20.0 : `true` refuse aussi les écritures sur une version corrective d'une version validée (2026.2.9 après 2026.2.8), permises par défaut tant qu'aucune réponse de cette version n'a changé de forme. |
 | `PRONOTEIO_PUBLIC_URL` | — | URL publique (vérifications de la mise à jour). |
 | `PRONOTEIO_LOG_FILE`, `PRONOTEIO_STATE_FILE`, `PRONOTEIO_LOCK_FILE`, `PRONOTEIO_TOKEN_STORE` | voir .env.example | Fichiers écrits (aucune donnée d'élève). |
 | `PRONOTEIO_WEB_ROUTING` | on | 0.10.0 : `off` désactive le passage par l'Espace Professeurs web (comportement 0.9.0). |
@@ -276,7 +277,8 @@ de donnée Pronote). Le tableau est aussi servi par `GET /errors`.
 | `session_replaced` | 401 | Session fermée par Pronote (autre poste) | Se reconnecter, renvoyer | |
 | `login_failed` | 401/409 | Identifiants, jeton, PIN, double authentification | Vérifier la liaison (`error` précise) | |
 | `pronote_unavailable` | 502/503 | Pronote ne répond pas, erreur, second processus | Réessayer plus tard | `reason` |
-| `pronote_format_changed` | 502/409 | Format ou version de Pronote non validés | Mettre à jour le sidecar | `function`, `field`, `reason`, `pronoteversion` |
+| `pronote_format_changed` | 502 | Pronote a répondu dans une forme inattendue | Mettre à jour le sidecar | `function`, `field`, `pronoteversion` |
+| `pronote_version_unvalidated` | 409 | 0.20.0 : écriture refusée par le sidecar, avant tout appel, sur une version de Pronote non validée (jusqu'à 0.19.0 : `pronote_format_changed`, `reason: unvalidated_version`) | Valider la version (`PRONOTEIO_VALIDATED_VERSIONS`) ou mettre à jour le sidecar | `reason`, `pronoteversion`, `validated`, `base` |
 | `not_found` | 404 | Élément introuvable | Relire la liste | |
 | `ambiguous` | 409 | Plusieurs éléments correspondent | Choisir dans `candidates` | `candidates` |
 | `forbidden` | 403/409 | Droits, onglet fermé, mode simulation, saisie verrouillée, signature, adresse | Changer de réglage | |

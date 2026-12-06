@@ -1,14 +1,23 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { config } from "../config.js";
+import { stableCode } from "../errorCodes.js";
 import { HttpError } from "../errors.js";
 import type { Assessment, Grade } from "../normalise.js";
 import { GRADE_STATUS } from "../pronote/encoding.js";
+import { pronoteVersion, writability } from "../pronote/formats.js";
 import { requireSession } from "../session.js";
 import * as teacher from "../teacher/index.js";
 import { periodClassesServicesQuery } from "./competencies.js";
 import { classesOf } from "./notebook.js";
 
-type PushBody = { service: string; period: string; assessment: Assessment & { delete?: boolean }; grades: Grade[]; dryRun?: boolean };
+type PushBody = {
+  service: string;
+  period: string;
+  assessment: Assessment & { delete?: boolean };
+  grades: Grade[];
+  dryRun?: boolean;
+  checkOnly?: boolean;
+};
 
 type CommentBody = {
   service: string;
@@ -19,6 +28,28 @@ type CommentBody = {
   status?: Grade["status"];
   comment: string;
   dryRun?: boolean;
+};
+
+/**
+ * Blank write (0.20.0, checkOnly): the request passed the schema; says whether the same request would be sent to
+ * Pronote (write mode, version of Pronote), with the refusal it would get, without any call to Pronote. Used by the
+ * health check of local_olutionmcp to see a refused write before a real one.
+ */
+const writeCheck = (request: FastifyRequest, dryRun: boolean) => {
+  const state = writability(pronoteVersion(requireSession(request)));
+  const refusal = !dryRun && config.writeMode !== "live" ? "write_mode_simulate"
+    : !dryRun && !state.writable ? "pronote_version_unvalidated" : "";
+  return {
+    checked: true,
+    writable: refusal === "",
+    refusal,
+    code: refusal === "" ? "" : stableCode(refusal === "write_mode_simulate" ? 403 : 409, refusal),
+    writeMode: config.writeMode,
+    pronoteversion: state.pronoteversion,
+    versionReason: state.reason,
+    validated: state.validated,
+    ...(state.base ? { base: state.base } : {}),
+  };
 };
 
 export default async function gradesRoutes(app: FastifyInstance): Promise<void> {
@@ -47,6 +78,8 @@ export default async function gradesRoutes(app: FastifyInstance): Promise<void> 
             service: { type: "string", minLength: 1 },
             period: { type: "string", minLength: 1 },
             dryRun: { type: "boolean" },
+            /** 0.20.0: validation only (schema, write mode, Pronote version), without any call to Pronote. */
+            checkOnly: { type: "boolean", default: false },
             assessment: {
               type: "object",
               required: ["title", "date", "max", "coefficient"],
@@ -83,7 +116,8 @@ export default async function gradesRoutes(app: FastifyInstance): Promise<void> 
       },
     },
     async (request) => {
-      const { service, period, assessment, grades, dryRun = false } = request.body;
+      const { service, period, assessment, grades, dryRun = false, checkOnly = false } = request.body;
+      if (checkOnly) return writeCheck(request, dryRun);
       if (!dryRun && config.writeMode !== "live") {
         throw new HttpError(403, "write_mode_simulate");
       }

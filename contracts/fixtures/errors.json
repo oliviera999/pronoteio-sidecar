@@ -1,5 +1,5 @@
 {
-  "version": "0.19.0",
+  "version": "0.20.0",
   "codes": [
     {
       "code": "rate_limited",
@@ -48,8 +48,19 @@
       "members": [
         "function",
         "field",
-        "reason",
         "pronoteversion"
+      ]
+    },
+    {
+      "code": "pronote_version_unvalidated",
+      "status": 409,
+      "message": "Écriture refusée par le sidecar avant tout appel à Pronote : cette version de Pronote n'est pas validée pour les écritures (les lectures restent possibles).",
+      "action": "Ne pas réessayer tel quel : vérifier les lectures sur cette version puis l'ajouter à PRONOTEIO_VALIDATED_VERSIONS, ou mettre à jour le sidecar.",
+      "members": [
+        "reason",
+        "pronoteversion",
+        "validated",
+        "base"
       ]
     },
     {

@@ -11,7 +11,7 @@ import { deflateRaw, inflateRaw } from "pako";
 import { ServerSideError, SessionExpiredError } from "pawnote";
 import { listOf } from "./encoding.js";
 import { noteExclusive } from "./exclusive.js";
-import { checkFormat } from "./formats.js";
+import { checkFormat, noteVersion, pronoteVersion } from "./formats.js";
 import { throttle } from "./limiter.js";
 import { assertReachable } from "../space.js";
 import { userData } from "./userdata.js";
@@ -140,6 +140,7 @@ export const callPronote = async (session, call) => {
         if (refusal !== null)
             throw new ServerSideError(refusal);
         // Answer format of the main functions (P6): a renamed member fails clearly instead of returning wrong data.
+        noteVersion(pronoteVersion(session));
         checkFormat(call.name, decoded?.[keys.data]);
         return decoded;
     });

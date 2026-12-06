@@ -685,6 +685,10 @@
           "dryRun": {
             "type": "boolean"
           },
+          "checkOnly": {
+            "type": "boolean",
+            "default": false
+          },
           "assessment": {
             "type": "object",
             "required": [

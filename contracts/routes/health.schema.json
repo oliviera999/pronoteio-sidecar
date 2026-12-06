@@ -415,6 +415,26 @@
                 "type": "string"
               }
             },
+            "writable": {
+              "type": "boolean",
+              "description": "0.20.0 : écritures permises sur la version vue (absent avant la première session)."
+            },
+            "writeReason": {
+              "type": "string",
+              "enum": [
+                "validated",
+                "corrective",
+                "allowed",
+                "unknown",
+                "unvalidated",
+                "drift",
+                "strict"
+              ]
+            },
+            "base": {
+              "type": "string",
+              "description": "0.20.0 : version validée dont la version vue est une version corrective."
+            },
             "seenAt": {
               "type": [
                 "string",

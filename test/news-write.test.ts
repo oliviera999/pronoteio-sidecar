@@ -54,7 +54,13 @@ test("read only and removal send no question; a closed survey refuses an answer"
 });
 
 test("POST /news/response (dryRun) plans the answer and flags acknowledge and remove as irreversible", async () => {
-  const fake = fakeSession({ PageActualites: () => pageWithReceived() });
+  // Sondage encore ouvert quelle que soit la date du jour (la fixture se termine le 30/11/2026).
+  const openPage = () => {
+    const page = pageWithReceived();
+    page.listeModesAff[0].listeActualites.V.at(-1).dateFin.V = "31/12/2099";
+    return page;
+  };
+  const fake = fakeSession({ PageActualites: () => openPage() });
   const id = receivedRow().item.id;
   const result = await writeNewsResponse(fake, id, { answers: [{ question: "q2", choices: [2] }] }, true);
   assert.equal(result.written, false);
@@ -66,7 +72,7 @@ test("POST /news/response (dryRun) plans the answer and flags acknowledge and re
   await assert.rejects(writeNewsResponse(fake, id, { answers: [{ question: "q9", text: "x" }] }, true), /question_not_found/);
   await assert.rejects(writeNewsResponse(fake, "n:absente", { read: true }, true), /news_not_found/);
   const locked = fakeSession({ PageActualites: () => {
-    const page = pageWithReceived();
+    const page = openPage();
     page.listeModesAff[0].listeActualites.V[0].estVerrouille = true;
     return page;
   } });
