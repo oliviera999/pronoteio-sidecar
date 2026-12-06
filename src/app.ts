@@ -18,7 +18,7 @@ import { registerCache } from "./cache.js";
 import { registerHealth } from "./health.js";
 import { registerAdmin } from "./admin.js";
 import { accessLog as defaultAccessLog, type AccessLog } from "./logs.js";
-import { assertWritable, isValidated, pronoteVersion } from "./pronote/formats.js";
+import { assertWritable, isValidated, pronoteVersion, writability } from "./pronote/formats.js";
 import { pronoteBaseUrl } from "./pronote/compat.js";
 import { accountKey } from "./tokenStore.js";
 import { accountTag, webLoginGuard } from "./webLoginGuard.js";
@@ -378,7 +378,7 @@ export const buildApp = async (options: AppOptions = {}): Promise<FastifyInstanc
   app.addHook("preHandler", async (request) => {
     if (request.method !== "POST" || NOT_WRITES.has(request.routeOptions.url ?? "")) return;
     const body = (request.body ?? {}) as Record<string, unknown>;
-    if (body.dryRun === true || body.dryrun === true) return;
+    if (body.dryRun === true || body.dryrun === true || body.checkOnly === true) return;
     assertWritable(sessionEntry(request)?.handle);
   });
   app.addHook("onSend", async (request, reply, payload) => {
@@ -386,6 +386,8 @@ export const buildApp = async (options: AppOptions = {}): Promise<FastifyInstanc
     if (version !== "") {
       reply.header("x-pronoteio-pronote-version", version);
       reply.header("x-pronoteio-pronote-validated", isValidated(version) ? "true" : "false");
+      // 0.20.0: whether writes are allowed on this version (a corrective version of a validated one is).
+      reply.header("x-pronoteio-pronote-writable", writability(version).writable ? "true" : "false");
     }
     return payload;
   });

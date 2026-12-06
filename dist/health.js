@@ -4,7 +4,7 @@ import { config } from "./config.js";
 import { jobStats } from "./jobs.js";
 import { lockState } from "./lock.js";
 import { exclusiveStats } from "./pronote/exclusive.js";
-import { isValidated, validatedVersions } from "./pronote/formats.js";
+import { isValidated, validatedVersions, writability } from "./pronote/formats.js";
 import { limiterOptions, limiterStats } from "./pronote/limiter.js";
 import { sessionStats } from "./session.js";
 import { stateStore } from "./state.js";
@@ -15,6 +15,13 @@ import { COMMIT, SIDECAR_VERSION, STARTED_AT } from "./version.js";
 export const SERVED_ROUTES = ["reports/periods", "reports/grid", "reports/positioning", "reports/past-comments"];
 /** Public view: ok, version and short commit (the update script tells the new code from the old one with it). */
 export const publicHealth = () => ({ ok: true, version: SIDECAR_VERSION, commit: COMMIT ? COMMIT.slice(0, 7) : "" });
+/** 0.20.0: writes allowed on the version seen, and why ({} before the first session). */
+const writeState = (version) => {
+    if (!version)
+        return {};
+    const state = writability(version);
+    return { writable: state.writable, writeReason: state.reason, ...(state.base ? { base: state.base } : {}) };
+};
 export const fullHealth = (now = Date.now()) => {
     const state = stateStore.state;
     const queue = limiterStats();
@@ -52,6 +59,8 @@ export const fullHealth = (now = Date.now()) => {
             pronoteversion: state.pronote.version,
             validated: state.pronote.version ? isValidated(state.pronote.version) : null,
             validatedVersions: validatedVersions(),
+            // 0.20.0: writes allowed on this version, and why (validated, corrective, allowed, unvalidated, drift, strict).
+            ...writeState(state.pronote.version),
             seenAt: state.pronote.seenAt,
             // 0.16.4: exclusive mode of the server, as the last answers said it (writes are cancelled while it is true).
             exclusiveMode: exclusiveStats(),

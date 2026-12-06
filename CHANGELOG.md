@@ -1,5 +1,36 @@
 # Journal des versions — pronoteio-sidecar
 
+## 0.20.0 — écriture des notes refusée sur Pronote 2026.2.9 (pronote_version_unvalidated), écriture à blanc
+
+Cause du refus du 6/12/2026 (`POST /grades 409 code=pronote_format_changed calls=0`, depuis `apply_plan` comme
+depuis `push.php`, qui passent par la même fonction de `local_pronoteio`) : Pronote était passé de 2026.2.8 à 2026.2.9,
+version absente de `PRONOTEIO_VALIDATED_VERSIONS` (défaut 2026.2.8). Le contrôle de version de P6 refusait toute
+écriture avant d'appeler Pronote, sous le code `pronote_format_changed`, qui laissait croire à une réponse inattendue
+de Pronote. La requête elle-même était valide.
+
+- Nouveau code stable `pronote_version_unvalidated` (409 ; `reason`, `pronoteversion`, `validated`, `base`) pour ce
+  refus local, avec un message qui dit « avant tout appel à Pronote ». `pronote_format_changed` ne sert plus qu'à une
+  réponse de Pronote d'une forme inattendue (502, `function`, `field`, et désormais `pronoteversion`). Le membre
+  historique `error` vaut lui aussi `pronote_version_unvalidated` pour ce cas (aucun client ne s'en servait pour décider).
+- **Version corrective** d'une version validée (même année et même majeure, dernier nombre plus grand : 2026.2.9 après
+  2026.2.8) : écritures permises par défaut. Chaque écriture relit d'abord sa page cible avec le contrôle de format ;
+  une seule réponse d'une forme inattendue sur cette version suffit à refuser à nouveau ses écritures (`reason:
+  drift`) jusqu'au redémarrage. `PRONOTEIO_STRICT_VERSIONS=true` rétablit le refus strict (`reason: strict`). Une
+  nouvelle majeure (2026.3.x) ou année reste refusée sans `PRONOTEIO_VALIDATED_VERSIONS` ou
+  `PRONOTEIO_ALLOW_UNVALIDATED_WRITES`.
+- `GET /health` : `pronote.writable`, `pronote.writeReason` (`validated`, `corrective`, `allowed`, `unknown`,
+  `unvalidated`, `drift`, `strict`) et `pronote.base`. En-tête `X-Pronoteio-Pronote-Writable` sur chaque réponse d'une
+  session.
+- `POST /grades` : `checkOnly: true`, **écriture à blanc** : la requête passe la validation du schéma (sinon `400
+  validation_failed` avec `fields`), puis la réponse dit, sans aucun appel à Pronote, si elle serait envoyée :
+  `{checked, writable, refusal, code, writeMode, pronoteversion, versionReason, validated, base?}`. Sert au contrôle
+  d'écriture de `get_pronote_health` (local_olutionmcp).
+- Le cache du contexte des notes n'était pas en cause (aucun contrôle ne s'appuie sur lui avant l'écriture) : inchangé.
+- Contrats : `common.schema.json` (code), `health.schema.json`, fixtures et `requests.json` régénérés.
+- Tests : reproduction anonymisée de la requête du 6/12 (3 élèves, publication différée) sur 2026.2.9 : écriture
+  envoyée à Pronote, `checkOnly` sans appel, refus strict ; version corrective, dérive, champ fautif d'une requête mal
+  formée (`assessment.date`).
+
 ## 0.19.0 — chantier des appréciations 0.4.0 (lot A3) : appréciations des années précédentes, chaîne à blanc
 
 Ajout seulement : aucune route existante ne change de forme ni ne perd un champ (fixtures des contrats comparées
