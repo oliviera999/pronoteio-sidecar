@@ -30,6 +30,8 @@ de Pronote. La requête elle-même était valide.
 - Tests : reproduction anonymisée de la requête du 6/12 (3 élèves, publication différée) sur 2026.2.9 : écriture
   envoyée à Pronote, `checkOnly` sans appel, refus strict ; version corrective, dérive, champ fautif d'une requête mal
   formée (`assessment.date`).
+- Test `news-write` : le sondage de la fixture se terminait le 30/11/2026 et le test échouait depuis (`survey_closed`) ;
+  il ne dépend plus de la date du jour.
 
 ## 0.19.0 — chantier des appréciations 0.4.0 (lot A3) : appréciations des années précédentes, chaîne à blanc
 
