@@ -1,5 +1,20 @@
 # Journal des versions — pronoteio-sidecar
 
+## 0.21.0 — corrections issues de l'audit du 22/12/2026
+
+Compatible avec `local_pronoteio` 2026120700 : aucune route ne perd de champ, les paramètres nouveaux sont facultatifs.
+
+### Évaluations prévues (`GET /assessments`)
+
+- Cause des devoirs manquants : la source « notes » ne lisait que la période en cours de chaque service. Elle lit
+  désormais **toutes les périodes qui recouvrent l'intervalle** (hors périodes d'examen, sauf `exams=true`).
+- Le rapprochement se faisait sur le jour, la classe et la matière : deux devoirs notés distincts du même jour étaient
+  fondus en un seul. Il faut maintenant le même jour, la même classe et des titres équivalents ; deux devoirs notés ne
+  sont jamais fondus ; un rapprochement garde les références des deux sources (`references`).
+- `sources` : `count` (lus), `listed` (rendus), `merged` (rapprochés), `periods`, `skippedPeriods`.
+- Lecture longue reprise là où elle s'est arrêtée (`src/partial.ts`, 2 minutes, par session, oubliée à la déconnexion et
+  après une écriture) : une lecture limitée (`rate_limited`) repartait de zéro et dépassait le délai à chaque essai.
+
 ## 0.20.0 — écriture des notes refusée sur Pronote 2026.2.9 (pronote_version_unvalidated), écriture à blanc
 
 Cause du refus du 6/12/2026 (`POST /grades 409 code=pronote_format_changed calls=0`, depuis `apply_plan` comme

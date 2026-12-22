@@ -14,6 +14,7 @@
  * all lost when the process stops. Nothing of them is logged.
  */
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { partialReads } from "./partial.js";
 
 /** Routes whose answers are cached (GET only), with their default lifetime (seconds). */
 export const CACHEABLE: Record<string, number> = {
@@ -253,7 +254,10 @@ export const registerCache = (app: FastifyInstance, cache: ReadCache = readCache
     if (request.method === "POST" && session !== "" && reply.statusCode < 400) {
       const body = (request.body ?? {}) as Record<string, unknown>;
       // A simulation (dryRun) writes nothing: the cache stays valid.
-      if (body.dryRun !== true && body.dryrun !== true) cache.invalidate(session, route, { ...flatten(body), ...paramsOf(request) });
+      if (body.dryRun !== true && body.dryrun !== true) {
+        cache.invalidate(session, route, { ...flatten(body), ...paramsOf(request) });
+        partialReads.dropSession(session);
+      }
     }
     return payload;
   });

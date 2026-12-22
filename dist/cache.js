@@ -1,3 +1,4 @@
+import { partialReads } from "./partial.js";
 /** Routes whose answers are cached (GET only), with their default lifetime (seconds). */
 export const CACHEABLE = {
     "/timetable": 60,
@@ -220,8 +221,10 @@ export const registerCache = (app, cache = readCache) => {
         if (request.method === "POST" && session !== "" && reply.statusCode < 400) {
             const body = (request.body ?? {});
             // A simulation (dryRun) writes nothing: the cache stays valid.
-            if (body.dryRun !== true && body.dryrun !== true)
+            if (body.dryRun !== true && body.dryrun !== true) {
                 cache.invalidate(session, route, { ...flatten(body), ...paramsOf(request) });
+                partialReads.dropSession(session);
+            }
         }
         return payload;
     });

@@ -380,9 +380,29 @@ export type PlannedAssessment = {
   details: string;
   /** 0.9.0: wall-clock times of the timestamp fields, see LocalTimes. */
   local?: LocalTimes;
+  /** 0.21.0: every source that gives this assessment, the first one being "source" (see PlannedReference). */
+  references?: PlannedReference[];
 };
 
-export type SourceState = { available: boolean; reason: string; count: number };
+/** Assessment in one source. "id": assessment id of the grade entry (d:…) with its service and period, else planned id. */
+export type PlannedReference = { source: PlannedAssessment["source"]; id: string; title: string; service?: string; period?: string };
+
+export type SourceState = {
+  available: boolean;
+  reason: string;
+  /** Assessments read in the source. 0.21.0: count = listed + merged. */
+  count: number;
+  /** Items given under this source. */
+  listed?: number;
+  /** Assessments of this source attached to an item of another source (the same test, see "references"). */
+  merged?: number;
+  /** Grades: periods read (stable ids), and exam periods of the range left aside. */
+  periods?: string[];
+  skippedPeriods?: string[];
+  /** Notebook: too many lessons, those after "readTo" (timestamp) were not read. */
+  truncated?: boolean;
+  readTo?: number;
+};
 export type Sources = Record<string, SourceState>;
 export type AssessmentsResult = { items: PlannedAssessment[]; sources: Sources };
 
