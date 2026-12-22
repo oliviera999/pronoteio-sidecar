@@ -1,4 +1,23 @@
-import { HttpError } from "../errors.js";
+/**
+ * Information and surveys ("actualités") of the teacher space, read only.
+ *
+ * PageActualites (tab 8) with modesAffActus { _T: 26, V: "[0,1,2,3]" } answers listeModesAff[{ G, listeActualites }]
+ * (G 0 received, 1 sent by the account or shared with it, 2 drafts, 3 templates), validated on the demo server
+ * (captures 0011, 0022, 0085). ListeSondagesDeBiblioEtablissement { estCasSondage: true } (capture 0086) lists the
+ * survey templates of the school ("library"). PageActualitesResultats { actualite } answers the results of one
+ * item (listeQuestions[{ N, listeRepondant[] }]): the shape of a respondent is not captured, so it is read
+ * defensively (not validated on a real server).
+ *
+ * 0.21.0: on the real server the list carries neither the text nor the questions (only informationListeContenu). The web
+ * client reads them when an item is opened, with a second PageActualites: { genreRequeteActualite: 1, modeAffActu (mode
+ * of the list the item comes from), actualite (the whole item, not a reduced { N, L, G }) }, answered by
+ * detailsActualite, merged into the item. Marking as read is a separate write (SaisieActualites): nothing here sends it.
+ *
+ * Items carry listeQuestions (genreReponse 0 acknowledgement, 1 text, 2 single choice, 3 multiple
+ * choice, 4 no acknowledgement, 5 no answer); the shape of a question and its answer is the one Pawnote decodes.
+ */
+import { ServerSideError } from "pawnote";
+import { HttpError, RateLimitedError } from "../errors.js";
 import { listOf, numberSet, parseNumberSet, parsePronoteDate } from "../pronote/encoding.js";
 import { seconds, } from "../normalise.js";
 import { isAccessDenied } from "./competencies.js";
@@ -79,6 +98,8 @@ export const audienceOf = (raw) => {
     };
 };
 export const newsKey = (item) => `${String(item?.L ?? "")}|${String(item?.dateDebut?.V ?? "")}`;
+/** Whether a raw item carries its content (questions): false for the items of the list on the real server. */
+const hasContent = (raw) => Boolean(raw && typeof raw === "object" && "listeQuestions" in raw);
 const itemOf = (session, raw, id, scope) => {
     const date = parsePronoteDate(raw?.dateDebut?.V ?? raw?.dateCreation?.V);
     const questions = questionsOf(raw?.listeQuestions);
@@ -118,6 +139,7 @@ const itemOf = (session, raw, id, scope) => {
         answeredPercent: integer(raw?.pourcentRepondu),
         questions,
         audience: audienceOf(raw),
+        contentRead: hasContent(raw) || rootText !== "",
     };
 };
 /** Rows of one scope of a PageActualites answer. */
@@ -161,6 +183,80 @@ export const findNews = (session, data, id) => {
     }
     throw new HttpError(404, "news_not_found");
 };
+/* ---- Content of an item (PageActualites, genreRequeteActualite 1) ---- */
+/** The request of the web client when an item is opened (read only: "lue" is changed by SaisieActualites alone). */
+export const detailRequest = (row) => ({
+    genreRequeteActualite: 1,
+    modeAffActu: SCOPE_MODES[row.scope],
+    actualite: row.raw,
+});
+/** The row with its content; the call is spared when the list already gave it. */
+export const withContent = async (session, row) => {
+    if (hasContent(row.raw) || row.scope === "library")
+        return row;
+    const data = await callFunction(session, "newsPage", detailRequest(row));
+    const details = unwrap(data?.detailsActualite);
+    if (!details || typeof details !== "object" || !hasContent(details)) {
+        throw new HttpError(502, "pronote_format_changed:PageActualites:detailsActualite", { function: "PageActualites", field: "detailsActualite" });
+    }
+    const raw = { ...row.raw, ...details };
+    return { item: itemOf(session, raw, row.item.id, row.scope), raw, scope: row.scope };
+};
+/**
+ * Contents of some items, in the order asked. An item whose content is refused is given with its reason and does not
+ * stop the others; when the queue cannot serve the next one, the contents read are given with the remaining ids. The
+ * list is read again at the end: markedRead names the items that Pronote itself would have marked as read.
+ */
+export const newsDetails = async (session, ids) => {
+    const page = await newsPage(session);
+    const result = { items: [], failed: [], remaining: [], retry_after: 0, readStateChecked: false, markedRead: [] };
+    const unread = [];
+    let called = false;
+    for (const [index, id] of ids.entries()) {
+        let row;
+        try {
+            row = findNews(session, page, id);
+        }
+        catch {
+            result.failed.push({ id, reason: "not_found" });
+            continue;
+        }
+        try {
+            called ||= !hasContent(row.raw);
+            result.items.push((await withContent(session, row)).item);
+            if (!row.item.read)
+                unread.push(row);
+        }
+        catch (error) {
+            if (error instanceof RateLimitedError) {
+                if (result.items.length === 0)
+                    throw error;
+                result.remaining = ids.slice(index);
+                result.retry_after = Math.max(1, Math.ceil(error.retryAfter));
+                break;
+            }
+            if (isAccessDenied(error))
+                result.failed.push({ id, reason: "access_denied" });
+            else if (error instanceof ServerSideError)
+                result.failed.push({ id, reason: "refused" });
+            else if (error instanceof HttpError && error.message.startsWith("pronote_format_changed"))
+                result.failed.push({ id, reason: "format" });
+            else
+                throw error;
+        }
+    }
+    if (!called || unread.length === 0)
+        return { ...result, readStateChecked: true };
+    try {
+        const after = await newsPage(session);
+        const marked = unread.filter((row) => findNews(session, after, row.item.id).item.read).map((row) => row.item.id);
+        return { ...result, readStateChecked: true, markedRead: marked };
+    }
+    catch {
+        // The contents are kept: only the check of the read state is missing, and says so.
+        return result;
+    }
+};
 /* ---- Results (PageActualitesResultats) ---- */
 const labelOf = (value) => {
     const raw = unwrap(value);
@@ -169,13 +265,27 @@ const labelOf = (value) => {
     return String(raw?.L ?? "").trim();
 };
 /**
- * Results of one item. The respondent shape ({ L | eleve | individu, classe, dateReponse | reponduLe, reponse })
- * is not captured: every field is optional and the counts are computed from what is found (not validated on a
- * real server). Names only leave when nominative is true; free texts never carry a name.
+ * Lines of listeRepondant, as the web client reads them (2026.2.9): cumulated lines (estCumul: a class or the whole
+ * audience, with valeurCumul[rank], nbRecue and nbAttendue; only those without parent are added up, as the client does)
+ * and respondents (L, libelleClasse, repondu, domaineReponse, texteReponse). The older guess ({ reponse, classe,
+ * reponduLe }) stays read as well. Names only leave when nominative is true; free texts never carry a name.
  */
+const respondentAnswer = (who, kind) => {
+    if (who?.reponse !== undefined || who?.avecReponse !== undefined)
+        return answerOf(who?.reponse ?? who, kind);
+    const choices = who?.domaineReponse === undefined ? [] : parseNumberSet(who.domaineReponse);
+    const text = html(who?.texteReponse).trim();
+    if (who?.repondu !== true && choices.length === 0 && text === "")
+        return null;
+    return { choices, text, acknowledged: kind === "ack" };
+};
+const sumOf = (rows, member) => {
+    const values = rows.map((row) => integer(row?.[member])).filter((value) => value !== null);
+    return values.length ? values.reduce((total, value) => total + value, 0) : null;
+};
 export const resultsFromAnswer = (row, data, nominative) => {
     const questions = listOf(data?.listeQuestions);
-    const base = row.item.questions;
+    const rawQuestions = listOf(row.raw?.listeQuestions);
     return {
         news: {
             id: row.item.id,
@@ -188,21 +298,29 @@ export const resultsFromAnswer = (row, data, nominative) => {
             answered: integer(data?.nbRepondants ?? data?.nbReponses),
         },
         nominative,
-        questions: questions.map((question, index) => {
+        questions: questions.map((question, position) => {
+            // The questions of the results are matched by their number (the client does), else by their position.
+            const byNumber = question?.N === undefined ? -1 : rawQuestions.findIndex((item) => item?.N === question.N);
+            const base = row.item.questions[byNumber >= 0 ? byNumber : position];
             const rawChoices = listOf(question?.listeChoix);
-            const kind = QUESTION_KINDS[Number(question?.genreReponse)] ?? base[index]?.kind ?? "none";
+            const kind = QUESTION_KINDS[Number(question?.genreReponse)] ?? base?.kind ?? "none";
             const known = rawChoices.length
                 ? rawChoices.map((choice) => ({ rank: Number(choice?.rang ?? 0), label: String(choice?.L ?? "").trim(), count: integer(choice?.nbReponses) }))
-                : (base[index]?.choices ?? []).map((choice) => ({ rank: choice.rank, label: choice.label, count: null }));
-            // Counts sent by Pronote (nbReponses) win; otherwise they are computed from the respondents.
-            const sentCounts = known.some((choice) => choice.count !== null);
-            const counts = new Map(known.map((choice) => [choice.rank, choice.count ?? 0]));
+                : (base?.choices ?? []).map((choice) => ({ rank: choice.rank, label: choice.label, count: null }));
+            const lines = listOf(question?.listeRepondant);
+            const respondentsRaw = lines.filter((line) => line?.estCumul !== true);
+            const numbers = new Set(lines.map((line) => line?.NumeroArticleLigne).filter((value) => value !== undefined));
+            const cumulated = lines.filter((line) => line?.estCumul === true && !(line?.NumeroArticlePere && numbers.has(line.NumeroArticlePere)));
+            const cumulatedCounts = cumulated.some((line) => listOf(line?.valeurCumul).length > 0);
+            // Counts sent by Pronote (nbReponses, else the cumulated lines) win; otherwise they come from the respondents.
+            const sentCounts = cumulatedCounts || known.some((choice) => choice.count !== null);
+            const counts = new Map(known.map((choice) => [choice.rank, choice.count
+                    ?? cumulated.reduce((total, line) => total + (integer(listOf(line?.valeurCumul)[choice.rank]) ?? 0), 0)]));
             const texts = [];
             const respondents = [];
-            const respondentsRaw = listOf(question?.listeRepondant);
             let answered = 0;
             for (const who of respondentsRaw) {
-                const answer = answerOf(who?.reponse ?? who, kind);
+                const answer = respondentAnswer(who, kind);
                 if (!answer)
                     continue;
                 answered++;
@@ -214,18 +332,18 @@ export const resultsFromAnswer = (row, data, nominative) => {
                 if (nominative) {
                     respondents.push({
                         label: labelOf(who?.L ?? who?.eleve ?? who?.individu ?? who?.responsable),
-                        class: labelOf(who?.classe),
+                        class: labelOf(who?.libelleClasse ?? who?.classe),
                         date: dateOf(who?.dateReponse ?? who?.reponduLe ?? unwrap(who?.reponse)?.reponduLe),
                         answer,
                     });
                 }
             }
             return {
-                id: base[index]?.id ?? `q${index + 1}`,
-                text: html(question?.texte) || String(question?.L ?? base[index]?.text ?? ""),
+                id: base?.id ?? `q${position + 1}`,
+                text: html(question?.texte) || base?.text || String(question?.L ?? ""),
                 kind,
-                total: integer(question?.nbIndividus ?? question?.nbDestinataires),
-                answered: integer(question?.nbReponses ?? question?.nbRepondants) ?? (respondentsRaw.length ? answered : null),
+                total: integer(question?.nbIndividus ?? question?.nbDestinataires) ?? sumOf(cumulated, "nbAttendue"),
+                answered: integer(question?.nbReponses ?? question?.nbRepondants) ?? sumOf(cumulated, "nbRecue") ?? (respondentsRaw.length ? answered : null),
                 choices: [...counts.entries()].map(([rank, count]) => ({ rank, label: known.find((choice) => choice.rank === rank)?.label ?? "", count })),
                 texts,
                 respondents,
@@ -235,8 +353,18 @@ export const resultsFromAnswer = (row, data, nominative) => {
 };
 export const newsResults = async (session, id, nominative = false) => {
     const page = await newsPage(session);
-    const row = findNews(session, page, id);
-    // The function expects the item as received (genreRequeteActualite 1 refuses a reduced { N, L, G }).
+    const listed = findNews(session, page, id);
+    // 0.21.0: the content first (the client does the same): the answer of the results names the questions by their number
+    // only. A content that cannot be read does not hide the results: the questions then keep their label.
+    let row = listed;
+    try {
+        row = await withContent(session, listed);
+    }
+    catch (error) {
+        if (!(error instanceof ServerSideError) && !(error instanceof HttpError && error.message.startsWith("pronote_format_changed")))
+            throw error;
+    }
+    // The function expects the item as received.
     try {
         const data = await callFunction(session, "newsResults", { actualite: row.raw });
         return resultsFromAnswer(row, data, nominative);

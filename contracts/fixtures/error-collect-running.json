@@ -1,6 +1,6 @@
 {
   "error": "collect_running",
-  "collectid": "5b804ee3-2745-49f3-9e09-a23942fe3eb9",
+  "collectid": "a55b1917-d7db-41d1-b2b6-2c3e40cccedb",
   "code": "collect_running",
   "message": "Une lecture groupée de ce compte est déjà en cours, ou le bloc demandé n'est pas encore lu."
 }

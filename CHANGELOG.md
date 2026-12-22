@@ -15,6 +15,21 @@ Compatible avec `local_pronoteio` 2026120700 : aucune route ne perd de champ, le
 - Lecture longue reprise là où elle s'est arrêtée (`src/partial.ts`, 2 minutes, par session, oubliée à la déconnexion et
   après une écriture) : une lecture limitée (`rate_limited`) repartait de zéro et dépassait le délai à chaque essai.
 
+### Informations et sondages (`GET /news/details`, nouveau)
+
+- Cause des contenus vides : la liste de `PageActualites` ne porte ni le texte ni les questions. Le client web les lit à
+  l'ouverture d'une information par un **second appel** (`genreRequeteActualite: 1`, `modeAffActu`, l'information
+  entière). Le refus noté jusqu'ici (« Server Error ») venait de l'absence de `modeAffActu` et d'un objet réduit.
+- `GET /news/details?ids=["…"]` (25 au plus) : texte, questions (nature, choix et rang, réponse déjà donnée), pièces
+  jointes ; `failed` donne le motif des contenus illisibles, `remaining` et `retry_after` ceux qui restent à lire.
+- **Lire ne marque jamais comme lu** : aucune écriture n'est envoyée, et la liste est relue ensuite (`readStateChecked`,
+  `markedRead`) pour signaler un serveur qui le ferait de lui-même.
+- `GET /news` : `contentRead` par élément (`false` : contenu non lu, et non pas vide).
+- `GET /news/results` : énoncés, natures et choix tirés du contenu, questions rapprochées par leur numéro, comptes lus
+  dans les lignes de cumul de Pronote (`valeurCumul`, `nbRecue`, `nbAttendue`).
+- `POST /news/response` et modification d'une information : contenu lu avant l'écriture (une modification du titre
+  renvoyait sinon une information sans texte).
+
 ## 0.20.0 — écriture des notes refusée sur Pronote 2026.2.9 (pronote_version_unvalidated), écriture à blanc
 
 Cause du refus du 6/12/2026 (`POST /grades 409 code=pronote_format_changed calls=0`, depuis `apply_plan` comme

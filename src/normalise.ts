@@ -764,6 +764,22 @@ export type NewsItem = {
   questions: NewsQuestion[];
   /** Audience read from the raw members (sent and draft items), null when Pronote does not send them. */
   audience: NewsAudienceDetail | null;
+  /** 0.21.0: false when the item comes from the list without its content (text and questions unknown, not empty). */
+  contentRead: boolean;
+};
+
+/** Contents of some items (GET /news/details, 0.21.0). */
+export type NewsDetails = {
+  items: NewsItem[];
+  /** Contents that could not be read: not_found, access_denied, refused, format. */
+  failed: { id: string; reason: "not_found" | "access_denied" | "refused" | "format" }[];
+  /** Ids not read (deadline of the queue reached): ask them again after retry_after seconds. */
+  remaining: string[];
+  retry_after: number;
+  /** Whether the read state of the items was read again after the contents. */
+  readStateChecked: boolean;
+  /** Items unread before and read after, without any write of the sidecar. */
+  markedRead: string[];
 };
 
 /** Audience of an item as read (labels only): what POST /news needs to recreate it. */

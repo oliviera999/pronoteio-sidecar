@@ -11,6 +11,22 @@ type ResultsQuery = { id: string; nominative?: boolean };
 type ResponseBody = NewsResponseWrite & { id: string; dryRun?: boolean };
 type NewsBody = NewsWrite & { dryRun?: boolean };
 
+/** Items whose content is read by one request (one Pronote call each). */
+export const MAX_DETAILS = 25;
+
+export const idsOf = (value: string): string[] => {
+  let ids: unknown;
+  try {
+    ids = JSON.parse(value);
+  } catch {
+    ids = null;
+  }
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_DETAILS || ids.some((id) => typeof id !== "string" || id === "" || id.length > 300)) {
+    throw new HttpError(400, "invalid_request:ids");
+  }
+  return [...new Set(ids as string[])];
+};
+
 export const newsResponseBody = {
   type: "object",
   required: ["id"],
@@ -100,6 +116,13 @@ export default async function newsRoutes(app: FastifyInstance): Promise<void> {
       },
     },
     async (request) => teacher.news(requireSession(request), request.query.scope ?? "received", request.query.unreadOnly ?? false),
+  );
+
+  // 0.21.0: contents (text, questions, attachments) of some items, named by a JSON array of ids. Never marks as read.
+  app.get<{ Querystring: { ids: string } }>(
+    "/news/details",
+    { schema: { querystring: { type: "object", required: ["ids"], properties: { ids: { type: "string", minLength: 2, maxLength: 12000 } } } } },
+    async (request) => teacher.newsDetails(requireSession(request), idsOf(request.query.ids)),
   );
 
   // Results of a survey or an information; names only when nominative is true (audited by the caller).

@@ -9,7 +9,7 @@ export { subjectReferential } from "./subjectReferential.js";
 export { reportComments } from "./comments.js";
 export { context as gradeContext, overview as gradeOverview, push as pushGrades } from "./grades.js";
 export { discussion, discussions, messagingPreferences } from "./messaging.js";
-export { news, newsResults } from "./news.js";
+export { news, newsDetails, newsResults } from "./news.js";
 export { recipients } from "./recipients.js";
 export { distributionLists, writeDistributionList } from "./lists.js";
 export { notifications } from "./notifications.js";
