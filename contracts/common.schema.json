@@ -465,6 +465,7 @@
             "unknown"
           ]
         },
+        "imageRightsReason": { "type": "string", "enum": ["", "not_set", "not_readable", "format_unknown"] },
         "guardians": {
           "type": "array",
           "items": {

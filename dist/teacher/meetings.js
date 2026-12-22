@@ -3,7 +3,7 @@ import { listOf, parseNumberSet, parsePronoteDate } from "../pronote/encoding.js
 import { localTimes, seconds } from "../normalise.js";
 import { isAccessDenied } from "./competencies.js";
 import { userData } from "../pronote/userdata.js";
-import { callFunction, functions, isTabClosed } from "./functions.js";
+import { callFunction, callFunctionAt, functions, isTabClosed } from "./functions.js";
 import { stableIds } from "./ids.js";
 const unwrap = (value) => (value !== null && typeof value === "object" && "V" in value ? value.V : value);
 const label = (value) => {
@@ -43,8 +43,9 @@ export const sessionsFromAnswer = (data) => {
             end: time(raw?.strHeureFin),
             entryFrom: null,
             entryTo: null,
-            canEnterWishes: false,
-            canEnterUnavailability: false,
+            canEnterWishes: null,
+            canEnterUnavailability: null,
+            unverified: ["wishes", "unavailability", "planning"],
             wishOptions: [],
             wishes: [],
             unavailability: { slotStart: null, slotMinutes: null, session: [], mine: [] },
@@ -65,8 +66,12 @@ export const wishOf = (raw, index) => ({
     wish: integer(raw?.voeu),
     validated: typeof raw?.validationvoeu === "boolean" ? raw.validationvoeu : null,
 });
-/** Session completed with a RencontresParentsProfs answer (and an optional RencontrePlanning answer). */
-export const withDetails = (session, details, planning) => {
+/**
+ * Session completed with a RencontresParentsProfs answer (and an optional RencontrePlanning answer). "unverified": parts
+ * whose tab is closed to the session read: their right is null unless Pronote grants it.
+ */
+export const withDetails = (session, details, planning, unverified = []) => {
+    const right = (granted, part) => granted || (unverified.includes(part) ? null : false);
     const unavailability = details?.indisponibilites ?? {};
     const wishes = details?.desiderata ?? {};
     const rights = details?.autorisations ?? {};
@@ -75,8 +80,9 @@ export const withDetails = (session, details, planning) => {
         ...session,
         entryFrom: dateOf(details?.dateDebutSaisie),
         entryTo: dateOf(details?.dateFinSaisie),
-        canEnterWishes: wishes?.avecSaisie === true && (wishes?.autorisations?.saisieDesiderata ?? rights?.saisieDesiderata) !== false,
-        canEnterUnavailability: unavailability?.avecSaisie === true && rights?.saisieDisponibilite !== false,
+        canEnterWishes: right(wishes?.avecSaisie === true && (wishes?.autorisations?.saisieDesiderata ?? rights?.saisieDesiderata) !== false, "wishes"),
+        canEnterUnavailability: right(unavailability?.avecSaisie === true && rights?.saisieDisponibilite !== false, "unavailability"),
+        unverified,
         wishOptions: listOf(wishes?.autorisations?.listeVoeux).map((item) => ({ code: Number(item?.G ?? 0), label: String(item?.legende ?? item?.L ?? "").trim() })),
         wishes: listOf(wishes?.listeRencontres).map(wishOf),
         unavailability: {
@@ -98,31 +104,48 @@ export const withDetails = (session, details, planning) => {
         })),
     };
 };
+/** Whether a tab is open to the session (true when its tabs are unknown), without asking for the web session. */
+const tabOpen = (session, key) => {
+    const { tabs } = userData(session);
+    const { onglet } = functions[key];
+    return onglet === null || !Array.isArray(tabs) || tabs.includes(onglet);
+};
+/** Tab that signs a read of the meetings: the first open one, the first of the list when none is. */
+const signingTab = (session, keys) => functions[keys.find((key) => tabOpen(session, key)) ?? keys[0]].onglet;
 /** Sessions with their details, kept raw for the writes. */
 export const loadSessions = async (session) => {
-    const rows = sessionsFromAnswer(await callFunction(session, "meetingSessions"));
+    const rows = sessionsFromAnswer(await callFunctionAt(session, "meetingSessions", signingTab(session, ["meetingSessions", "meetingWishesSave"])));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    // Asks for the web session (WebSessionRequired) when the wishes of a coming meeting cannot be read here.
+    if (rows.some((row) => row.session.date >= seconds(today)))
+        isTabClosed(session, "meetingWishesSave");
+    const detailsTab = Array.isArray(userData(session).tabs) ? signingTab(session, ["meetingWishesSave", "meetingSessions"]) : functions.meetingDetails.onglet;
     // RencontrePlanning has its own tab (94): only called when the tabs received at login include it.
-    const tabs = userData(session).tabs;
-    const planningOpen = Array.isArray(tabs) && functions.meetingPlanning.onglet !== null && tabs.includes(functions.meetingPlanning.onglet);
+    const planningOpen = Array.isArray(userData(session).tabs) && tabOpen(session, "meetingPlanning");
+    const closed = [
+        ...(tabOpen(session, "meetingWishesSave") ? [] : ["wishes"]),
+        ...(tabOpen(session, "meetingUnavailabilitySave") ? [] : ["unavailability"]),
+    ];
     const result = [];
     for (const row of rows) {
-        const details = await callFunction(session, "meetingDetails", { sessionRencontre: { N: row.raw.N } });
+        const details = await callFunctionAt(session, "meetingDetails", detailsTab, { sessionRencontre: { N: row.raw.N } });
         let planning = null;
         if (planningOpen) {
             try {
-                planning = await callFunction(session, "meetingPlanning", { sessionRencontre: { N: row.raw.N } });
+                planning = await callFunctionAt(session, "meetingPlanning", functions.meetingPlanning.onglet, { sessionRencontre: { N: row.raw.N } });
             }
             catch (error) {
                 if (!isAccessDenied(error))
                     throw error;
             }
         }
-        result.push({ raw: row.raw, details, session: withDetails(row.session, details, planning) });
+        result.push({ raw: row.raw, details, session: withDetails(row.session, details, planning, planning === null ? [...closed, "planning"] : closed) });
     }
     return result;
 };
 export const meetings = async (session) => {
-    if (isTabClosed(session, "meetingSessions"))
+    if (!tabOpen(session, "meetingWishesSave") && isTabClosed(session, "meetingSessions"))
         return { available: false, reason: "tab_closed", sessions: [] };
     try {
         return { available: true, reason: "", sessions: (await loadSessions(session)).map((row) => row.session) };

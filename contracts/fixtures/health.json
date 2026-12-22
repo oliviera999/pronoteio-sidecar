@@ -1,13 +1,13 @@
 {
   "ok": true,
   "version": "0.21.0",
-  "commit": "566fb981776cb5209a7d2aaf012adf1f4e8549a8",
+  "commit": "2b8b7cfc6193b25066a5d6ad459945d2fdeafc52",
   "node": "22.24.0",
-  "startedAt": "2026-12-22T17:36:20.302Z",
+  "startedAt": "2026-12-22T18:12:51.760Z",
   "uptimeSeconds": 9,
   "starts": 0,
   "process": {
-    "pid": 18297,
+    "pid": 24452,
     "primary": true,
     "holder": null,
     "lockFile": "off",
@@ -24,7 +24,7 @@
     "icu": "78.3",
     "hostTimezone": "UTC",
     "hostTzEnv": null,
-    "localNow": "2026-12-22 17:36"
+    "localNow": "2026-12-22 18:13"
   },
   "writeMode": "simulate",
   "routes": [
@@ -91,7 +91,7 @@
   },
   "queue": {
     "size": 0,
-    "averageWaitMs": 199,
+    "averageWaitMs": 200,
     "tokens": 56.5,
     "lastMinute": 38,
     "served": 38,
@@ -105,7 +105,7 @@
   },
   "cache": {
     "entries": 6,
-    "bytes": 6697,
+    "bytes": 6755,
     "hits": 3,
     "misses": 8,
     "hitRate": 0.273,
@@ -156,49 +156,49 @@
       "error": "lsu_out_of_range",
       "route": "/reports/positioning",
       "status": 400,
-      "at": "2026-12-22T17:36:28.730Z"
+      "at": "2026-12-22T18:13:00.177Z"
     },
     {
       "code": "web_session_required",
       "error": "web_session_required",
       "route": "/competencies",
       "status": 409,
-      "at": "2026-12-22T17:36:27.520Z"
+      "at": "2026-12-22T18:12:58.971Z"
     },
     {
       "code": "web_login_backoff",
       "error": "web_login_backoff",
       "route": "/session/login",
       "status": 429,
-      "at": "2026-12-22T17:36:27.519Z"
+      "at": "2026-12-22T18:12:58.970Z"
     },
     {
       "code": "pronote_unavailable",
       "error": "pronote_error",
       "route": "/session/login",
       "status": 502,
-      "at": "2026-12-22T17:36:27.518Z"
+      "at": "2026-12-22T18:12:58.969Z"
     },
     {
       "code": "collect_running",
       "error": "collect_running",
       "route": "/collect",
       "status": 409,
-      "at": "2026-12-22T17:36:22.921Z"
+      "at": "2026-12-22T18:12:54.362Z"
     },
     {
       "code": "session_expired",
       "error": "session_expired",
       "route": "/roster",
       "status": 401,
-      "at": "2026-12-22T17:36:21.411Z"
+      "at": "2026-12-22T18:12:52.855Z"
     },
     {
       "code": "validation_failed",
       "error": "invalid_request",
       "route": "/roster",
       "status": 400,
-      "at": "2026-12-22T17:36:21.410Z"
+      "at": "2026-12-22T18:12:52.854Z"
     }
   ]
 }

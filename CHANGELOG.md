@@ -30,6 +30,25 @@ Compatible avec `local_pronoteio` 2026120700 : aucune route ne perd de champ, le
 - `POST /news/response` et modification d'une information : contenu lu avant l'écriture (une modification du titre
   renvoyait sinon une information sans texte).
 
+### Évaluations par compétences (`GET /competencies`)
+
+- Pronote rend, dans « Saisie des évaluations » (onglet 56), les évaluations du service **quelle que soit la période
+  demandée**. Elles sont désormais gardées d'après leur propre période (ou leur période secondaire).
+- `period` par évaluation (`null` si Pronote ne la donne pas) ; `periodFilter` : `applied`, ou `notapplied` dès qu'une
+  évaluation sans période a été gardée faute de mieux.
+
+### Rencontres parents (`GET /meetings`)
+
+- Les droits de saisie et les souhaits étaient lus par l'onglet 90 de la session mobile, qui répond « saisie fermée »
+  même quand elle est ouverte. Quand une rencontre est à venir et que l'onglet 92 manque à la session mobile, la lecture
+  se fait par la session web ; sinon `canEnterWishes` et `canEnterUnavailability` valent `null` et `unverified` nomme les
+  parties non lues (`wishes`, `unavailability`, `planning`), au lieu d'un `false` affirmé à tort.
+
+### Fiches élèves (`GET /students/files`)
+
+- `imageRightsReason` : `not_set` (non renseigné), `not_readable` (la fiche donnée à ce compte ne le contient pas) ou
+  `format_unknown`, quand `imageRights` vaut `unknown`.
+
 ## 0.20.0 — écriture des notes refusée sur Pronote 2026.2.9 (pronote_version_unvalidated), écriture à blanc
 
 Cause du refus du 6/12/2026 (`POST /grades 409 code=pronote_format_changed calls=0`, depuis `apply_plan` comme

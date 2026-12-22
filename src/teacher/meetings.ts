@@ -11,16 +11,22 @@
  * on a real server). RencontrePlanning (tab 94) is only called when the tab is open to the account (it was refused
  * on the demo); otherwise planningVisible is false.
  *
+ * 0.21.0: tab 90 is open in the mobile session, but its answer says "avecSaisie: false" and gives no wish there, even
+ * during the entry period: the wishes have their own tab (92, open in the web space only), the unavailability too (91).
+ * The web client reads RencontresParentsProfs under the tab of its page (defer.js, InterfaceRencontreDesiderata): the
+ * wishes of a coming meeting are read on the web session, signed with tab 92. What the session cannot tell is null and
+ * listed in "unverified", never false.
+ *
  * RDV (tab 284, { type: "rdvcr_RDV", avecRdvPasses: true }, captures 0087-0088): listeRDV[] (empty on the demo,
  * members read defensively, not validated), lieux[]. SaisieRdv is never sent.
  */
 import type { SessionHandle } from "pawnote";
 import { HttpError } from "../errors.js";
 import { listOf, parseNumberSet, parsePronoteDate } from "../pronote/encoding.js";
-import { localTimes, seconds, type Appointment, type MeetingSession, type MeetingWish } from "../normalise.js";
+import { localTimes, seconds, type Appointment, type MeetingPart, type MeetingSession, type MeetingWish } from "../normalise.js";
 import { isAccessDenied } from "./competencies.js";
 import { userData } from "../pronote/userdata.js";
-import { callFunction, functions, isTabClosed } from "./functions.js";
+import { callFunction, callFunctionAt, functions, isTabClosed, type FunctionKey } from "./functions.js";
 import { stableIds } from "./ids.js";
 
 const unwrap = (value: unknown): any => (value !== null && typeof value === "object" && "V" in (value as object) ? (value as { V: unknown }).V : value);
@@ -67,8 +73,9 @@ export const sessionsFromAnswer = (data: Record<string, any>): { raw: Record<str
       end: time(raw?.strHeureFin),
       entryFrom: null,
       entryTo: null,
-      canEnterWishes: false,
-      canEnterUnavailability: false,
+      canEnterWishes: null,
+      canEnterUnavailability: null,
+      unverified: ["wishes", "unavailability", "planning"],
       wishOptions: [],
       wishes: [],
       unavailability: { slotStart: null, slotMinutes: null, session: [], mine: [] },
@@ -91,8 +98,17 @@ export const wishOf = (raw: any, index: number): MeetingWish => ({
   validated: typeof raw?.validationvoeu === "boolean" ? raw.validationvoeu : null,
 });
 
-/** Session completed with a RencontresParentsProfs answer (and an optional RencontrePlanning answer). */
-export const withDetails = (session: MeetingSession, details: Record<string, any>, planning: Record<string, any> | null): MeetingSession => {
+/**
+ * Session completed with a RencontresParentsProfs answer (and an optional RencontrePlanning answer). "unverified": parts
+ * whose tab is closed to the session read: their right is null unless Pronote grants it.
+ */
+export const withDetails = (
+  session: MeetingSession,
+  details: Record<string, any>,
+  planning: Record<string, any> | null,
+  unverified: MeetingPart[] = [],
+): MeetingSession => {
+  const right = (granted: boolean, part: MeetingPart): boolean | null => granted || (unverified.includes(part) ? null : false);
   const unavailability = details?.indisponibilites ?? {};
   const wishes = details?.desiderata ?? {};
   const rights = details?.autorisations ?? {};
@@ -101,8 +117,9 @@ export const withDetails = (session: MeetingSession, details: Record<string, any
     ...session,
     entryFrom: dateOf(details?.dateDebutSaisie),
     entryTo: dateOf(details?.dateFinSaisie),
-    canEnterWishes: wishes?.avecSaisie === true && (wishes?.autorisations?.saisieDesiderata ?? rights?.saisieDesiderata) !== false,
-    canEnterUnavailability: unavailability?.avecSaisie === true && rights?.saisieDisponibilite !== false,
+    canEnterWishes: right(wishes?.avecSaisie === true && (wishes?.autorisations?.saisieDesiderata ?? rights?.saisieDesiderata) !== false, "wishes"),
+    canEnterUnavailability: right(unavailability?.avecSaisie === true && rights?.saisieDisponibilite !== false, "unavailability"),
+    unverified,
     wishOptions: listOf<any>(wishes?.autorisations?.listeVoeux).map((item) => ({ code: Number(item?.G ?? 0), label: String(item?.legende ?? item?.L ?? "").trim() })),
     wishes: listOf<any>(wishes?.listeRencontres).map(wishOf),
     unavailability: {
@@ -125,30 +142,49 @@ export const withDetails = (session: MeetingSession, details: Record<string, any
   };
 };
 
+/** Whether a tab is open to the session (true when its tabs are unknown), without asking for the web session. */
+const tabOpen = (session: SessionHandle, key: FunctionKey): boolean => {
+  const { tabs } = userData(session);
+  const { onglet } = functions[key];
+  return onglet === null || !Array.isArray(tabs) || tabs.includes(onglet);
+};
+
+/** Tab that signs a read of the meetings: the first open one, the first of the list when none is. */
+const signingTab = (session: SessionHandle, keys: FunctionKey[]): number | null =>
+  functions[keys.find((key) => tabOpen(session, key)) ?? keys[0]].onglet;
+
 /** Sessions with their details, kept raw for the writes. */
 export const loadSessions = async (session: SessionHandle): Promise<SessionRow[]> => {
-  const rows = sessionsFromAnswer(await callFunction(session, "meetingSessions"));
+  const rows = sessionsFromAnswer(await callFunctionAt(session, "meetingSessions", signingTab(session, ["meetingSessions", "meetingWishesSave"])));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  // Asks for the web session (WebSessionRequired) when the wishes of a coming meeting cannot be read here.
+  if (rows.some((row) => row.session.date >= seconds(today))) isTabClosed(session, "meetingWishesSave");
+  const detailsTab = Array.isArray(userData(session).tabs) ? signingTab(session, ["meetingWishesSave", "meetingSessions"]) : functions.meetingDetails.onglet;
   // RencontrePlanning has its own tab (94): only called when the tabs received at login include it.
-  const tabs = userData(session).tabs;
-  const planningOpen = Array.isArray(tabs) && functions.meetingPlanning.onglet !== null && tabs.includes(functions.meetingPlanning.onglet);
+  const planningOpen = Array.isArray(userData(session).tabs) && tabOpen(session, "meetingPlanning");
+  const closed: MeetingPart[] = [
+    ...(tabOpen(session, "meetingWishesSave") ? [] : ["wishes" as const]),
+    ...(tabOpen(session, "meetingUnavailabilitySave") ? [] : ["unavailability" as const]),
+  ];
   const result: SessionRow[] = [];
   for (const row of rows) {
-    const details = await callFunction(session, "meetingDetails", { sessionRencontre: { N: row.raw.N } });
+    const details = await callFunctionAt(session, "meetingDetails", detailsTab, { sessionRencontre: { N: row.raw.N } });
     let planning: Record<string, any> | null = null;
     if (planningOpen) {
       try {
-        planning = await callFunction(session, "meetingPlanning", { sessionRencontre: { N: row.raw.N } });
+        planning = await callFunctionAt(session, "meetingPlanning", functions.meetingPlanning.onglet, { sessionRencontre: { N: row.raw.N } });
       } catch (error) {
         if (!isAccessDenied(error)) throw error;
       }
     }
-    result.push({ raw: row.raw, details, session: withDetails(row.session, details, planning) });
+    result.push({ raw: row.raw, details, session: withDetails(row.session, details, planning, planning === null ? [...closed, "planning"] : closed) });
   }
   return result;
 };
 
 export const meetings = async (session: SessionHandle): Promise<{ available: boolean; reason: string; sessions: MeetingSession[] }> => {
-  if (isTabClosed(session, "meetingSessions")) return { available: false, reason: "tab_closed", sessions: [] };
+  if (!tabOpen(session, "meetingWishesSave") && isTabClosed(session, "meetingSessions")) return { available: false, reason: "tab_closed", sessions: [] };
   try {
     return { available: true, reason: "", sessions: (await loadSessions(session)).map((row) => row.session) };
   } catch (error) {

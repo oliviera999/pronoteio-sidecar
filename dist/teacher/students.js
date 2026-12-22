@@ -100,14 +100,17 @@ const sexFrom = (identity, used) => {
     const coded = pick(identity, ["Sexe", "genreSexe", "sexeEleve", "civilite"], used);
     return coded === undefined ? "" : sexCode(coded);
 };
+const isImageRights = (key) => {
+    const name = normalise(key);
+    return /(photo|image)/.test(name) && /(autoris|accord|diffus|droit|consent)/.test(name);
+};
 /**
  * Image rights: a boolean member whose name speaks of photo or image and of authorisation, consent or broadcasting
  * (e.g. autorisePhoto, accordDiffusionPhoto, droitImage), or a labelled value ("Autorisé", "Refusé").
  */
 export const imageRightsOf = (object, used) => {
     for (const [key, value] of Object.entries(object)) {
-        const name = normalise(key);
-        if (!/(photo|image)/.test(name) || !/(autoris|accord|diffus|droit|consent)/.test(name))
+        if (!isImageRights(key))
             continue;
         used.add(key);
         if (typeof value === "boolean")
@@ -119,6 +122,19 @@ export const imageRightsOf = (object, used) => {
             return "refused";
     }
     return "unknown";
+};
+/**
+ * Why the image rights are unknown (0.21.0): "not_readable" when the file given to this account has no such member,
+ * "not_set" when it is there and empty (nobody filled it in), "format_unknown" for a value the service does not know;
+ * "" when they are known.
+ */
+export const imageRightsReasonOf = (object) => {
+    if (imageRightsOf(object, new Set()) !== "unknown")
+        return "";
+    const values = Object.entries(object).filter(([key]) => isImageRights(key)).map(([, value]) => text(value));
+    if (values.length === 0)
+        return "not_readable";
+    return values.some((value) => value !== "") ? "format_unknown" : "not_set";
 };
 /** Number with its international prefix: ("212", "600000001") gives "+212 600000001". */
 export const phoneNumber = (prefix, number) => {
@@ -371,8 +387,10 @@ export const fileOf = (entry, data, include) => {
     // Known members are always marked as used (their names are not "unmapped"); their values only leave on request.
     const imageRights = imageRightsOf(identity, used);
     const guardians = pick(identity, ["listeResponsables", "ListeResponsables", "responsables"], used);
-    if (include.includes("imagerights"))
+    if (include.includes("imagerights")) {
         file.imageRights = imageRights;
+        file.imageRightsReason = imageRightsReasonOf(identity);
+    }
     const guardianReads = listOf(guardians).map((item, index) => guardianRead(item, index));
     if (include.includes("guardians"))
         file.guardians = guardianReads.map((item) => item.guardian);

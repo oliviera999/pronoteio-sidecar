@@ -554,6 +554,8 @@ export type CompetencyItem = {
   type: "class" | "group";
   /** 0.8.0: stable id of the service (s:…). */
   serviceid: string;
+  /** 0.21.0: period of the assessment itself ("p:Trimestre 1"), null when Pronote does not give it. */
+  period: string | null;
   skills: CompetencySkill[];
   ratings: CompetencyRating[];
   /** 0.9.0: wall-clock times of the timestamp fields, see LocalTimes. */
@@ -588,6 +590,8 @@ export type CompetencyOverview = {
   /** 0.13.0: "school" (read at login), or "fallback" (client enumeration: no level may be written). */
   levelsSource: "school" | "fallback";
   period: { id: string; name: string };
+  /** 0.21.0: "notapplied" when an assessment came without its period: it is kept, and may belong to another one. */
+  periodFilter: "applied" | "notapplied";
   /** 0.8.0: days between the publication to students and to parents, null when unknown. */
   parentsDelayDays: number | null;
   /** 0.8.0: services of the period (both tabs, filtered by classes) with their kinds. */
@@ -847,6 +851,8 @@ export type MeetingWish = {
   validated: boolean | null;
 };
 
+export type MeetingPart = "wishes" | "unavailability" | "planning";
+
 export type MeetingSession = {
   /** "mt:<label>|<date>". */
   id: string;
@@ -857,8 +863,11 @@ export type MeetingSession = {
   end: string;
   entryFrom: number | null;
   entryTo: number | null;
-  canEnterWishes: boolean;
-  canEnterUnavailability: boolean;
+  /** 0.21.0: null when the session read cannot tell (tab 92 or 91 closed there), see unverified. */
+  canEnterWishes: boolean | null;
+  canEnterUnavailability: boolean | null;
+  /** 0.21.0: parts that the session read could not give (their tab is closed to it): an empty list there proves nothing. */
+  unverified: MeetingPart[];
   wishOptions: { code: number; label: string }[];
   wishes: MeetingWish[];
   unavailability: { slotStart: number | null; slotMinutes: number | null; session: number[]; mine: number[] };

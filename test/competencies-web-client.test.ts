@@ -5,6 +5,7 @@ import { createCapturingHandle, rememberUserData, userData } from "../src/pronot
 import { levelsOf, overview, referential } from "../src/teacher/competencies.js";
 import { defaultPublication, writeCompetency } from "../src/teacher/competenciesWrite.js";
 import { requestContext } from "../src/context.js";
+import { fakeSession } from "./fake-session.js";
 import { ROSTERS, SCHOOL_LEVELS, skillsPronote } from "./helpers/fake-skills-pronote.js";
 
 /*
@@ -341,4 +342,32 @@ test("lot 3: the grade context with competencies=1 adds the services of the skil
     [SERVICE_3, "group", ["competencies"], ["p:Trimestre 1"]],
   ]);
   assert.equal(full.services[0].resourceid, "g:6-SC-601-602");
+});
+
+test("0.21.0: assessments of tab 56 are kept by their own period; without it, the answer says so", async () => {
+  const quarter = (n: number) => ({ _T: 24, V: { N: `1#t${n}`, L: `Trimestre ${n}` } });
+  const evaluation = (n: number, extra: Record<string, unknown>) => ({ N: `13#e${n}`, L: `Évaluation ${n}`, dateValidation: { _T: 7, V: `0${n}/12/2026` },
+    listeCompetences: { _T: 24, V: [] }, ...extra });
+  const read = async (evaluations: Record<string, unknown>[]) => {
+    const session = fakeSession({
+      ListePeriodes: () => ({ listePeriodes: { _T: 24, V: [{ N: "1#t1", L: "Trimestre 1", G: 2 }, { N: "1#t2", L: "Trimestre 2", G: 2 }] },
+        periodeParDefaut: { _T: 24, V: { N: "1#t2", L: "Trimestre 2" } } }),
+      "ListeServices@23": () => ({ services: { _T: 24, V: [] } }),
+      "ListeServices@65": () => ({ services: { _T: 24, V: [{ N: "5#st3", matiere: { _T: 24, V: { N: "9#st", L: "ST" } }, groupe: { _T: 24, V: { N: "3#g3", L: "6-SC-603", G: 2 } } }] } }),
+      ListeEvaluations: () => ({ listeEvaluations: { _T: 24, V: evaluations } }),
+      PageCompetencesParEvaluation: () => ({ ListeElevesCompetences: { _T: 24, V: [] } }),
+    });
+    rememberUserData(session, { resources: [{ id: "3#g3", label: "6-SC-603", genre: 2, taught: true, principal: false }], tabs: [23, 56, 65] });
+    return { session, result: await overview(session, "p:Trimestre 2") };
+  };
+  const given = await read([evaluation(1, { periode: quarter(1) }), evaluation(2, { periode: quarter(2) }),
+    evaluation(3, { periode: quarter(1), periodeSecondaire: quarter(2) })]);
+  assert.deepEqual(given.result.items.map((item) => [item.title, item.period]), [["Évaluation 2", "p:Trimestre 2"], ["Évaluation 3", "p:Trimestre 1"]]);
+  assert.equal(given.result.periodFilter, "applied");
+  assert.equal(given.session.calls.filter((call) => call.name === "PageCompetencesParEvaluation").length, 2, "no level read for the other period");
+
+  const silent = await read([evaluation(1, {}), evaluation(2, { periode: quarter(2) })]);
+  assert.equal(silent.result.items.length, 2);
+  assert.equal(silent.result.items[0].period, null);
+  assert.equal(silent.result.periodFilter, "notapplied");
 });

@@ -46,6 +46,7 @@
       "regimeSource": "file",
       "regimeReason": "",
       "imageRights": "refused",
+      "imageRightsReason": "",
       "guardians": [
         {
           "name": "MARTIN Paul",
@@ -129,6 +130,7 @@
       "regimeSource": "",
       "regimeReason": "not_in_file",
       "imageRights": "unknown",
+      "imageRightsReason": "not_readable",
       "guardians": [],
       "photo": {
         "exists": false

@@ -125,6 +125,45 @@ test("with the web session, a skills read runs entirely on it; the timetable sta
   await app.close();
 });
 
+test("0.21.0: wishes of a coming parent-teacher meeting are read on the web session (tab 92), without it null", async () => {
+  readCache.clear();
+  const app = await buildApp({ logger: false });
+  const day = (offset: number) => {
+    const date = new Date(Date.now() + offset * 86_400_000);
+    return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+  };
+  const answers = (date: string, open: boolean) => ({
+    SessionRencontres: () => ({ listeSessions: { _T: 24, V: [{ N: "150#s1", L: "Terminale", date: { _T: 7, V: date } }] } }),
+    RencontresParentsProfs: () => ({ dateDebutSaisie: { _T: 7, V: day(-1) }, dateFinSaisie: { _T: 7, V: day(5) },
+      desiderata: { avecSaisie: open, autorisations: { saisieDesiderata: open }, listeRencontres: { _T: 24, V: open ? [{ N: "151#r1", eleve: { _T: 24, V: { L: "ELEVE Un" } } }] : [] } } }),
+  });
+  const open = (date: string) => {
+    const mobile = sessionWith("mobile", [...tabs.mobile, 90], answers(date, false));
+    const web = sessionWith("web", [...tabs.web.filter((tab) => ![90, 91, 94].includes(tab)), 92], answers(date, true));
+    return { mobile, web, mobileId: createSession(mobile, { key: account, login }, { space: "mobile", loginMode: "token" }),
+      webId: createSession(web, { key: account, login }, { space: "web", loginMode: "credentials" }) };
+  };
+  const coming = open(day(30));
+  const asked = await send(app, "GET", "/meetings", { main: coming.mobileId });
+  assert.equal(asked.statusCode, 409, asked.body);
+  assert.equal(asked.json().onglet, 92);
+  const answer = await send(app, "GET", "/meetings", { main: coming.mobileId, web: coming.webId });
+  assert.equal(answer.statusCode, 200, answer.body);
+  assert.equal(answer.json().sessions[0].canEnterWishes, true);
+  assert.equal(answer.json().sessions[0].wishes[0].student, "ELEVE Un");
+  // Client without web session: what cannot be read is said.
+  readCache.clear();
+  const blind = await send(app, "GET", "/meetings", { main: coming.mobileId, announce: false });
+  assert.equal(blind.json().sessions[0].canEnterWishes, null);
+  // Only past meetings: no web session is asked for.
+  readCache.clear();
+  const past = open(day(-30));
+  const old = await send(app, "GET", "/meetings", { main: past.mobileId });
+  assert.equal(old.statusCode, 200, old.body);
+  assert.equal(past.web.calls.length, 0);
+  await app.close();
+});
+
 test("a client that announces nothing keeps the 0.9.0 behaviour; the grades overview never asks for the web session", async () => {
   readCache.clear();
   const app = await buildApp({ logger: false });
