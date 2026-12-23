@@ -605,6 +605,7 @@ export const writeCompetency = async (session: SessionHandle, write: CompetencyW
         resourcename,
         type,
         serviceid,
+        period: beforeItem?.period ?? picked.periodId,
         skills: plannedSkills,
         ratings: mergeRatings(beforeItem?.ratings ?? [], ratings),
       };

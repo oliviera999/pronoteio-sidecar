@@ -137,3 +137,22 @@ test("clearing a wish (null) is proved by a voeu 0 read back; unavailability is 
   rememberUserData(ignoring, { tabs: [90, 91, 92] });
   await assert.rejects(writeMeetingWishes(ignoring, id, { unavailability: [204] }, false), /wishes_not_saved/, "[204] is included in [204,205] but not equal");
 });
+
+test("0.21.0: rights and wishes that the session cannot read are null and listed in unverified, never false", async () => {
+  const handlers = { SessionRencontres: () => data.sessions, RencontresParentsProfs: () => data.closed };
+  const mobile = fakeSession(handlers);
+  rememberUserData(mobile, { tabs: [90] });
+  const [blind] = (await meetings(mobile)).sessions;
+  assert.equal(blind.canEnterWishes, null);
+  assert.equal(blind.canEnterUnavailability, null);
+  assert.deepEqual(blind.unverified, ["wishes", "unavailability", "planning"]);
+
+  // Tab of the wishes open: signed with it, as the web client does, and a closed entry is a real "false".
+  const web = fakeSession(handlers);
+  rememberUserData(web, { tabs: [92] });
+  const [read] = (await meetings(web)).sessions;
+  assert.equal(read.canEnterWishes, false);
+  assert.equal(read.canEnterUnavailability, null);
+  assert.deepEqual(read.unverified, ["unavailability", "planning"]);
+  assert.deepEqual(web.calls.map((call) => [call.name, call.onglet]), [["SessionRencontres", 92], ["RencontresParentsProfs", 92]]);
+});

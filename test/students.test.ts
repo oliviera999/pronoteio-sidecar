@@ -5,7 +5,7 @@ import { rememberUserData } from "../src/pronote/userdata.js";
 import { parseInclude } from "../src/routes/students.js";
 import { edtResources, resourceTimetable } from "../src/teacher/resourceTimetable.js";
 import { roster } from "../src/teacher/roster.js";
-import { checkStudentFiles, imageRightsOf, MAX_SHAPE, sexCode, sexOf, shapeOf, studentFiles } from "../src/teacher/students.js";
+import { checkStudentFiles, imageRightsOf, imageRightsReasonOf, MAX_SHAPE, sexCode, sexOf, shapeOf, studentFiles } from "../src/teacher/students.js";
 import { fakeSession } from "./fake-session.js";
 
 const file = JSON.parse(readFileSync(new URL("./fixtures/student-file.json", import.meta.url), "utf8"));
@@ -62,6 +62,7 @@ test("image rights, guardians, health and photo only on request", async () => {
   assert.equal(result.items.length, 1);
   const lea = result.items[0];
   assert.equal(lea.imageRights, "refused");
+  assert.equal(lea.imageRightsReason, "");
   assert.equal(lea.guardians?.length, 2);
   assert.deepEqual(lea.guardians?.[0], { name: "MARTIN Paul", relation: "Père", legal: true, phones: ["0600000001"],
     email: "parent.fictif@example.org", address: "1 rue Fictive 20000 Casablanca", preferences: ["accepteSMS"],
@@ -117,6 +118,12 @@ test("image rights unknown when Pronote gives nothing, and the labelled forms", 
   assert.equal(imageRightsOf({ Nom: "X" }, new Set()), "unknown");
   assert.equal(imageRightsOf({ accordDroitImage: { L: "Autorisé" } }, new Set()), "authorized");
   assert.equal(imageRightsOf({ autorisationPhoto: "Non" }, new Set()), "refused");
+  // 0.21.0: nobody filled it in, this account is not given it, or a value the service does not know.
+  assert.equal(imageRightsReasonOf({ Nom: "X" }), "not_readable");
+  assert.equal(imageRightsReasonOf({ accordDroitImage: { L: "" } }), "not_set");
+  assert.equal(imageRightsReasonOf({ accordDroitImage: null }), "not_set");
+  assert.equal(imageRightsReasonOf({ accordDroitImage: { L: "En attente" } }), "format_unknown");
+  assert.equal(imageRightsReasonOf({ accordDroitImage: { L: "Autorisé" } }), "");
   assert.equal(sexOf("Masculin"), "M");
   assert.equal(sexOf({ L: "F" }), "F");
   assert.equal(sexOf(""), "");

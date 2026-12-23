@@ -144,6 +144,8 @@ export type StudentFile = {
   /** 0.14.0: why "memos" is empty ("" when some came back, or when none exists): access_denied, format_unknown. */
   memosReason?: string;
   imageRights?: ImageRights;
+  /** 0.21.0: why imageRights is "unknown" (imageRightsReasonOf), with it. */
+  imageRightsReason?: "" | "not_set" | "not_readable" | "format_unknown";
   guardians?: Guardian[];
   health?: { plans: string[]; medical: string[]; allergies: string[]; planDetails: HealthPlan[] };
   photo?: { exists: boolean };
@@ -257,14 +259,18 @@ const sexFrom = (identity: Record<string, any>, used: Set<string>): "F" | "M" | 
   return coded === undefined ? "" : sexCode(coded);
 };
 
+const isImageRights = (key: string): boolean => {
+  const name = normalise(key);
+  return /(photo|image)/.test(name) && /(autoris|accord|diffus|droit|consent)/.test(name);
+};
+
 /**
  * Image rights: a boolean member whose name speaks of photo or image and of authorisation, consent or broadcasting
  * (e.g. autorisePhoto, accordDiffusionPhoto, droitImage), or a labelled value ("Autorisé", "Refusé").
  */
 export const imageRightsOf = (object: Record<string, any>, used: Set<string>): ImageRights => {
   for (const [key, value] of Object.entries(object)) {
-    const name = normalise(key);
-    if (!/(photo|image)/.test(name) || !/(autoris|accord|diffus|droit|consent)/.test(name)) continue;
+    if (!isImageRights(key)) continue;
     used.add(key);
     if (typeof value === "boolean") return value ? "authorized" : "refused";
     const label = normalise(text(value));
@@ -272,6 +278,18 @@ export const imageRightsOf = (object: Record<string, any>, used: Set<string>): I
     if (/^(non|refuse|interdit|false|0)/.test(label)) return "refused";
   }
   return "unknown";
+};
+
+/**
+ * Why the image rights are unknown (0.21.0): "not_readable" when the file given to this account has no such member,
+ * "not_set" when it is there and empty (nobody filled it in), "format_unknown" for a value the service does not know;
+ * "" when they are known.
+ */
+export const imageRightsReasonOf = (object: Record<string, any>): "" | "not_set" | "not_readable" | "format_unknown" => {
+  if (imageRightsOf(object, new Set()) !== "unknown") return "";
+  const values = Object.entries(object).filter(([key]) => isImageRights(key)).map(([, value]) => text(value));
+  if (values.length === 0) return "not_readable";
+  return values.some((value) => value !== "") ? "format_unknown" : "not_set";
 };
 
 /** Number with its international prefix: ("212", "600000001") gives "+212 600000001". */
@@ -525,7 +543,10 @@ export const fileOf = (
   // Known members are always marked as used (their names are not "unmapped"); their values only leave on request.
   const imageRights = imageRightsOf(identity, used);
   const guardians = pick(identity, ["listeResponsables", "ListeResponsables", "responsables"], used);
-  if (include.includes("imagerights")) file.imageRights = imageRights;
+  if (include.includes("imagerights")) {
+    file.imageRights = imageRights;
+    file.imageRightsReason = imageRightsReasonOf(identity);
+  }
   const guardianReads = listOf<any>(guardians).map((item, index) => guardianRead(item, index));
   if (include.includes("guardians")) file.guardians = guardianReads.map((item) => item.guardian);
 

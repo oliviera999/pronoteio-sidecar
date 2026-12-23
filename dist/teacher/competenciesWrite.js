@@ -457,6 +457,7 @@ export const writeCompetency = async (session, write) => {
             resourcename,
             type,
             serviceid,
+            period: beforeItem?.period ?? picked.periodId,
             skills: plannedSkills,
             ratings: mergeRatings(beforeItem?.ratings ?? [], ratings),
         };

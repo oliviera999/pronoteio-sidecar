@@ -2,18 +2,20 @@
  * Assessments planned by the teacher, from three sources that complete each other (see
  * docs/pronote-matrice-droits.md, "Répondre à « ai-je prévu une évaluation ? »"):
  * - notebook: contents of the lessons flagged as tests (written test, skills assessment, CCF, certifying);
- * - grades: assessments of the grade entry (PageNotes) of every service of the current period, dated in range;
+ * - grades: assessments of the grade entry (PageNotes) of every service, for every period that covers the range (0.21.0:
+ *   a group graded by semester has nothing in the trimester Pronote gives by default), dated in range;
  * - dslist: the school-wide written tests list (ListeDevoirSurTable, tab 154), when the profile may read it.
  */
 import { ServerSideError } from "pawnote";
 import { answerData, callPronote } from "../pronote/request.js";
 import { listOf, parsePronoteDate } from "../pronote/encoding.js";
 import { userData } from "../pronote/userdata.js";
-import { localTimes, matchesLabels, normalise, plainText, seconds } from "../normalise.js";
+import { labelKey, localTimes, matchesLabels, plainText, seconds, } from "../normalise.js";
 import { requireFunction } from "./functions.js";
-import { call, loadPeriods, loadServices, resourceOf } from "./grades.js";
-import { stableId } from "./ids.js";
-import { notebook } from "./notebook.js";
+import { forget } from "../partial.js";
+import { assessmentIdFor, call, loadPeriods, loadServices, periodDates, periodKey, ref, resourceOf, serviceKey } from "./grades.js";
+import { stableId, stableIds } from "./ids.js";
+import { MAX_LESSONS, notebook } from "./notebook.js";
 import { dateRange } from "./timetable.js";
 import { epochToWall } from "../time.js";
 const pad = (value) => String(value).padStart(2, "0");
@@ -32,8 +34,8 @@ const isAccessDenied = (error) => error instanceof ServerSideError && /droits|in
 const inRange = (time, from, to) => time >= seconds(from) && time < seconds(to);
 const matchesClasses = (groups, classes) => matchesLabels(groups, classes);
 /** Assessments flagged in the notebook of the lessons in range. */
-export const fromNotebook = async (session, from, to, classes) => {
-    const { items } = await notebook(session, from, to, classes, false);
+export const fromNotebook = async (session, from, to, classes, remember = forget) => {
+    const { items, truncated } = await notebook(session, from, to, classes, false, remember);
     const result = [];
     for (const entry of items) {
         for (const content of entry.contents) {
@@ -59,10 +61,10 @@ export const fromNotebook = async (session, from, to, classes) => {
             });
         }
     }
-    return result;
+    return { items: result, truncated, readTo: truncated ? items[items.length - 1]?.lesson.end : undefined };
 };
 /** Graded assessments of a PageNotes answer ("data" member) dated in [from, to) and matching the classes. */
-export const gradedFromPage = (service, page, from, to, classes, now = new Date()) => {
+export const gradedFromPage = (service, page, from, to, classes, now = new Date(), ids = null) => {
     const resource = resourceOf(service);
     const serviceGroups = resource?.L ? [String(resource.L)] : [];
     const subject = String(service.matiere?.V?.L ?? service.L ?? "");
@@ -94,27 +96,54 @@ export const gradedFromPage = (service, page, from, to, classes, now = new Date(
                 .filter(Boolean)
                 .join(", "),
             local: localTimes({ date, publication }),
+            ...(ids ? { references: [{ source: "grades", id: assessmentIdFor(date, String(devoir.commentaire ?? "")), title, ...ids }] } : {}),
         });
     }
     return result;
 };
-/** Graded assessments of the current period dated in range (PageNotes of every service). */
-export const fromGrades = async (session, from, to, classes, now = new Date()) => {
+/** Names of the exam periods (mock exams, CCF…), read on request only (same rule as local_pronoteio). */
+const EXAM_PERIODS = /\b(bac\s*blanc|brevet\s*blanc|dnb\s*blanc|ccf|examens?|partiels?)\b/iu;
+/**
+ * Periods whose dates cover the range [from, to). A period without dates cannot be left out: it is read. No period at
+ * all: the one Pronote gives by default. Exam periods aside ("skipped"), unless asked.
+ */
+export const periodsOfRange = (session, periods, current, from, to, exams = false) => {
+    const first = dayOf(seconds(from));
+    const last = dayOf(seconds(to) - 1);
+    const covering = periods.filter((period) => {
+        const { start, end } = periodDates(session, period);
+        return !start || !end || (start <= last && end >= first);
+    });
+    const isExam = (period) => EXAM_PERIODS.test(periodKey(period));
+    const kept = exams ? covering : covering.filter((period) => !isExam(period));
+    return { kept: kept.length === 0 && current && !isExam(current) ? [current] : kept, skipped: exams ? [] : covering.filter(isExam) };
+};
+/** Graded assessments dated in range, for every period that covers it (PageNotes of every service). */
+export const fromGrades = async (session, from, to, classes, options = {}) => {
+    const { remember = forget, now = new Date() } = options;
     const { periods, current } = await loadPeriods(session);
-    const period = current ?? periods[0] ?? null;
-    const services = await loadServices(session, period);
-    const result = [];
-    for (const service of services) {
-        const resource = resourceOf(service);
-        if (!matchesClasses(resource?.L ? [String(resource.L)] : [], classes))
-            continue;
-        const page = await call(session, "gradesPage", {
-            service: { N: service.N, ...(service.L ? { L: service.L } : {}) },
-            ...(period ? { periode: { N: period.N, ...(period.G !== undefined ? { G: period.G } : {}), ...(period.L ? { L: period.L } : {}) } } : {}),
-        });
-        result.push(...gradedFromPage(service, page, from, to, classes, now));
+    const periodIds = stableIds("period", periods, periodKey);
+    const idOf = (period) => periodIds[periods.indexOf(period)];
+    const { kept, skipped } = periodsOfRange(session, periods, current, from, to, options.exams);
+    const items = [];
+    for (const period of periods.length ? kept : [null]) {
+        const services = await loadServices(session, period);
+        const serviceIds = stableIds("service", services, serviceKey);
+        for (const [index, service] of services.entries()) {
+            const resource = resourceOf(service);
+            if (!matchesClasses(resource?.L ? [String(resource.L)] : [], classes))
+                continue;
+            const ids = { service: serviceIds[index], period: period ? idOf(period) : "" };
+            items.push(...await remember(`grades|${ids.service}|${ids.period}`, async () => {
+                const page = await call(session, "gradesPage", {
+                    service: { N: service.N, ...(service.L ? { L: service.L } : {}) },
+                    ...(period ? { periode: ref(period) } : {}),
+                });
+                return gradedFromPage(service, page, from, to, classes, now, ids);
+            }));
+        }
     }
-    return result;
+    return { items, periods: kept.map(idOf), skippedPeriods: skipped.map(idOf) };
 };
 /** Written tests of a ListeDevoirSurTable answer ("data" member) dated in [from, to). */
 export const writtenTestsFromAnswer = (data, from, to) => listOf(data?.liste).flatMap((item) => {
@@ -174,39 +203,102 @@ export const fromWrittenTests = async (session, from, to, classes) => {
         return null;
     return writtenTestsFromAnswer(data, from, to);
 };
-const dedupeKey = (item) => `${dayOf(item.date)}|${[...item.groups].map(normalise).sort().join("+")}|${normalise(item.subject)}`;
-/** Merges the sources: the notebook entry wins over the graded assessment, which wins over the list entry. */
-export const merge = (lists) => {
-    const byKey = new Map();
-    for (const list of lists) {
-        for (const item of list) {
-            const key = dedupeKey(item);
-            const existing = byKey.get(key);
-            if (!existing) {
-                byKey.set(key, { ...item });
-                continue;
-            }
-            const extra = [item.kind, item.title !== existing.title ? item.title : "", item.details].filter(Boolean).join(" : ");
-            existing.details = [existing.details, extra ? `${item.source} : ${extra}` : ""].filter(Boolean).join(" | ");
-            existing.coefficient ??= item.coefficient;
-            existing.max ??= item.max;
-            existing.publication ??= item.publication;
-            if (existing.published === null)
-                existing.published = item.published;
-        }
-    }
-    return [...byKey.values()].sort((a, b) => a.date - b.date || a.id.localeCompare(b.id));
+/** Words that say "this is a test" without naming it. */
+const GENERIC_WORDS = new Set(["ds", "devoir", "devoirs", "sur", "table", "evaluation", "evaluations", "controle", "interrogation", "interro",
+    "test", "note", "de", "des", "du", "d", "la", "le", "les", "l", "en", "et", "competence", "competences"]);
+const wordsOf = (title) => labelKey(title).split(" ").filter((word) => word !== "" && !GENERIC_WORDS.has(word));
+/** The title says nothing more than the subject or the category ("DS", "Evaluation", "SVT"). */
+const isUntitled = (item) => {
+    const known = new Set([...wordsOf(item.subject), ...wordsOf(item.source === "grades" ? "" : item.kind)]);
+    return wordsOf(item.title).every((word) => known.has(word));
 };
-export const assessments = async (session, from, to, classes = []) => {
-    const sources = {};
-    const fromNb = await fromNotebook(session, from, to, classes);
-    sources.notebook = { available: true, reason: "", count: fromNb.length };
-    const fromGr = await fromGrades(session, from, to, classes);
-    sources.grades = { available: true, reason: "", count: fromGr.length };
-    const fromDs = await fromWrittenTests(session, from, to, classes);
-    sources.dslist = fromDs === null
-        ? { available: false, reason: "access_denied", count: 0 }
-        : { available: true, reason: "", count: fromDs.length };
-    return { items: merge([fromNb, fromGr, fromDs ?? []]), sources };
+/** Equivalent titles: same words, or every word of the shorter one in the longer one ("DS n°1", "DS n°1 : génétique"). */
+export const sameTitle = (a, b) => {
+    if (labelKey(a) === labelKey(b))
+        return true;
+    const [short, long] = [wordsOf(a), wordsOf(b)].sort((x, y) => x.length - y.length);
+    return short.length > 0 && short.every((word) => long.includes(word));
+};
+const dayAndClasses = (item) => `${dayOf(item.date)}|${item.groups.map(labelKey).sort().join("+")}`;
+/**
+ * Merges the sources: the notebook entry wins over the graded assessment, which wins over the list entry.
+ *
+ * 0.21.0: two assessments are the same one only when they come from two sources, for the same day and classes, with
+ * equivalent titles; or when one of them has no title of its own, for the same subject, and nothing else could match.
+ * Until 0.20.0 the day, the classes and the subject were enough: of two graded assessments of a class on the same day,
+ * the second one was swallowed. An item keeps the references of all its sources.
+ */
+export const merge = (lists) => {
+    const result = [];
+    const referencesOf = (item) => item.references ?? [{ source: item.source, id: item.id, title: item.title }];
+    for (const list of lists) {
+        const known = [...result];
+        const taken = new Set();
+        const attach = (item, target) => {
+            taken.add(target);
+            const extra = [item.kind, item.title !== target.title ? item.title : "", item.details].filter(Boolean).join(" : ");
+            target.details = [target.details, extra ? `${item.source} : ${extra}` : ""].filter(Boolean).join(" | ");
+            target.coefficient ??= item.coefficient;
+            target.max ??= item.max;
+            target.publication ??= item.publication;
+            if (target.published === null)
+                target.published = item.published;
+            target.references = [...referencesOf(target), ...referencesOf(item)];
+        };
+        const free = (item) => known.filter((other) => !taken.has(other) && dayAndClasses(other) === dayAndClasses(item));
+        // Titles first (the same title before a longer one), then the untitled entries, when a single pair is possible.
+        let left = [...list];
+        for (const test of [
+            (a, b) => labelKey(a.title) === labelKey(b.title),
+            (a, b) => sameTitle(a.title, b.title),
+        ]) {
+            left = left.filter((item) => {
+                const target = free(item).find((other) => test(item, other));
+                if (target)
+                    attach(item, target);
+                return !target;
+            });
+        }
+        const alone = left;
+        left = left.filter((item) => {
+            const candidates = free(item).filter((other) => labelKey(other.subject) === labelKey(item.subject));
+            const rivals = alone.filter((other) => dayAndClasses(other) === dayAndClasses(item) && labelKey(other.subject) === labelKey(item.subject));
+            if (candidates.length !== 1 || rivals.length !== 1 || !(isUntitled(item) || isUntitled(candidates[0])))
+                return true;
+            attach(item, candidates[0]);
+            return false;
+        });
+        result.push(...left.map((item) => ({ ...item, references: referencesOf(item) })));
+    }
+    result.sort((a, b) => a.date - b.date || a.id.localeCompare(b.id));
+    // Two assessments with the same day, classes and title: distinct ids ("~2"), like every list of stable ids.
+    const seen = new Map();
+    for (const item of result) {
+        const count = (seen.get(item.id) ?? 0) + 1;
+        seen.set(item.id, count);
+        if (count > 1)
+            item.id = `${item.id}~${count}`;
+    }
+    return result;
+};
+export const assessments = async (session, from, to, classes = [], options = {}) => {
+    const remember = options.remember ?? forget;
+    const nb = await fromNotebook(session, from, to, classes, remember);
+    const gr = await fromGrades(session, from, to, classes, options);
+    const ds = await remember("dslist", () => fromWrittenTests(session, from, to, classes));
+    const items = merge([nb.items, gr.items, ds ?? []]);
+    const counts = (source, count) => {
+        const listed = items.filter((item) => item.source === source).length;
+        return { count, listed, merged: count - listed };
+    };
+    const sources = {
+        notebook: { available: true, reason: nb.truncated ? `too_many_lessons:${MAX_LESSONS}` : "", ...counts("notebook", nb.items.length),
+            ...(nb.truncated ? { truncated: true, readTo: nb.readTo } : {}) },
+        grades: { available: true, reason: "", ...counts("grades", gr.items.length), periods: gr.periods, skippedPeriods: gr.skippedPeriods },
+        dslist: ds === null
+            ? { available: false, reason: "access_denied", ...counts("dslist", 0) }
+            : { available: true, reason: "", ...counts("dslist", ds.length) },
+    };
+    return { items, sources };
 };
 //# sourceMappingURL=assessments.js.map

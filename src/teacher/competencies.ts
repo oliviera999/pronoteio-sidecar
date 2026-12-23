@@ -50,6 +50,7 @@ import {
   pickPeriod,
   ref,
   resolveService,
+  periodKey,
   resourceOf,
   resourceType,
   serviceIdsOf,
@@ -319,6 +320,16 @@ export const evaluationPeriod = (evaluation: Element, period: Element): Element 
   return own && typeof own === "object" && hasNumber(own.N) ? own : period;
 };
 
+/**
+ * Whether an assessment belongs to a period: its own one or its secondary one (0.21.0: "Saisie des évaluations", tab 56,
+ * answers the assessments of the service whatever the period asked), null when Pronote gives neither.
+ */
+export const inPeriod = (evaluation: Element, period: Element): boolean | null => {
+  const own = [evaluation?.periode, evaluation?.periodeSecondaire].map((value) => unwrap(value) as Element | undefined)
+    .filter((value) => value && typeof value === "object" && hasNumber(value.N));
+  return own.length === 0 ? null : own.some((value) => value!.N === period.N);
+};
+
 export type ParsedEvaluation = { evaluation: Element; item: CompetencyItem; skillIds: Map<string, string> };
 
 /** Assessments of a list with their stable ids, distinct for two assessments of the same date and title ("~2"). */
@@ -427,6 +438,7 @@ export const itemFromList = (
   const skillIds = new Map<string, string>();
   const ids = stableIds("competency", skills, (skill) => `${String(skill?.L ?? "")}|${String(skill?.pilier?.V?.L ?? "")}`);
   skills.forEach((skill, index) => skillIds.set(String(skill?.relationESI?.V?.N ?? skill?.N ?? ""), ids[index]));
+  const ownPeriod = unwrap(evaluation.periode) as Element | undefined;
   const coefficient = Number.parseFloat(String(evaluation.coefficient?.V ?? evaluation.coefficient ?? "").replace(",", "."));
   return {
     skillIds,
@@ -448,6 +460,7 @@ export const itemFromList = (
       resourcename,
       type,
       serviceid,
+      period: ownPeriod?.L ? stableId("period", periodKey(ownPeriod)) : null,
       skills: skills.map((skill, index) => skillOf(skill, ids[index])),
       ratings: [],
     },
@@ -473,6 +486,7 @@ export const overview = async (session: SessionHandle, periodId = "", classes: s
     reason: "",
     ...levelMembers(session),
     period: { id: picked.periodId, name: String(picked.period.L ?? "") },
+    periodFilter: "applied",
     parentsDelayDays: parentsDelay,
     services: [],
     items: [],
@@ -499,7 +513,11 @@ export const overview = async (session: SessionHandle, periodId = "", classes: s
       return { ...base, services, available: false, reason: "access_denied", ...deniedWhere(session, requireFunction("competencyList").onglet) };
     }
     const subject = String(service.matiere?.V?.L ?? service.L ?? "");
+    // Ids first, on the whole list: they stay the same as those of the writes ("~2" for a twin).
     for (const { evaluation, item, skillIds } of parseEvaluations(listed.evaluations, subject, resourcename, type, serviceIds[index], parentsDelay)) {
+      const kept = inPeriod(evaluation, picked.period);
+      if (kept === false) continue;
+      if (kept === null) base.periodFilter = "notapplied";
       if (total >= MAX_ITEMS) break;
       total++;
       const page = await loadEvaluationPage(session, evaluation, resourceRef, picked.period);

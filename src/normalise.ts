@@ -380,9 +380,29 @@ export type PlannedAssessment = {
   details: string;
   /** 0.9.0: wall-clock times of the timestamp fields, see LocalTimes. */
   local?: LocalTimes;
+  /** 0.21.0: every source that gives this assessment, the first one being "source" (see PlannedReference). */
+  references?: PlannedReference[];
 };
 
-export type SourceState = { available: boolean; reason: string; count: number };
+/** Assessment in one source. "id": assessment id of the grade entry (d:…) with its service and period, else planned id. */
+export type PlannedReference = { source: PlannedAssessment["source"]; id: string; title: string; service?: string; period?: string };
+
+export type SourceState = {
+  available: boolean;
+  reason: string;
+  /** Assessments read in the source. 0.21.0: count = listed + merged. */
+  count: number;
+  /** Items given under this source. */
+  listed?: number;
+  /** Assessments of this source attached to an item of another source (the same test, see "references"). */
+  merged?: number;
+  /** Grades: periods read (stable ids), and exam periods of the range left aside. */
+  periods?: string[];
+  skippedPeriods?: string[];
+  /** Notebook: too many lessons, those after "readTo" (timestamp) were not read. */
+  truncated?: boolean;
+  readTo?: number;
+};
 export type Sources = Record<string, SourceState>;
 export type AssessmentsResult = { items: PlannedAssessment[]; sources: Sources };
 
@@ -534,6 +554,8 @@ export type CompetencyItem = {
   type: "class" | "group";
   /** 0.8.0: stable id of the service (s:…). */
   serviceid: string;
+  /** 0.21.0: period of the assessment itself ("p:Trimestre 1"), null when Pronote does not give it. */
+  period: string | null;
   skills: CompetencySkill[];
   ratings: CompetencyRating[];
   /** 0.9.0: wall-clock times of the timestamp fields, see LocalTimes. */
@@ -568,6 +590,8 @@ export type CompetencyOverview = {
   /** 0.13.0: "school" (read at login), or "fallback" (client enumeration: no level may be written). */
   levelsSource: "school" | "fallback";
   period: { id: string; name: string };
+  /** 0.21.0: "notapplied" when an assessment came without its period: it is kept, and may belong to another one. */
+  periodFilter: "applied" | "notapplied";
   /** 0.8.0: days between the publication to students and to parents, null when unknown. */
   parentsDelayDays: number | null;
   /** 0.8.0: services of the period (both tabs, filtered by classes) with their kinds. */
@@ -744,6 +768,22 @@ export type NewsItem = {
   questions: NewsQuestion[];
   /** Audience read from the raw members (sent and draft items), null when Pronote does not send them. */
   audience: NewsAudienceDetail | null;
+  /** 0.21.0: false when the item comes from the list without its content (text and questions unknown, not empty). */
+  contentRead: boolean;
+};
+
+/** Contents of some items (GET /news/details, 0.21.0). */
+export type NewsDetails = {
+  items: NewsItem[];
+  /** Contents that could not be read: not_found, access_denied, refused, format. */
+  failed: { id: string; reason: "not_found" | "access_denied" | "refused" | "format" }[];
+  /** Ids not read (deadline of the queue reached): ask them again after retry_after seconds. */
+  remaining: string[];
+  retry_after: number;
+  /** Whether the read state of the items was read again after the contents. */
+  readStateChecked: boolean;
+  /** Items unread before and read after, without any write of the sidecar. */
+  markedRead: string[];
 };
 
 /** Audience of an item as read (labels only): what POST /news needs to recreate it. */
@@ -811,6 +851,8 @@ export type MeetingWish = {
   validated: boolean | null;
 };
 
+export type MeetingPart = "wishes" | "unavailability" | "planning";
+
 export type MeetingSession = {
   /** "mt:<label>|<date>". */
   id: string;
@@ -821,8 +863,11 @@ export type MeetingSession = {
   end: string;
   entryFrom: number | null;
   entryTo: number | null;
-  canEnterWishes: boolean;
-  canEnterUnavailability: boolean;
+  /** 0.21.0: null when the session read cannot tell (tab 92 or 91 closed there), see unverified. */
+  canEnterWishes: boolean | null;
+  canEnterUnavailability: boolean | null;
+  /** 0.21.0: parts that the session read could not give (their tab is closed to it): an empty list there proves nothing. */
+  unverified: MeetingPart[];
   wishOptions: { code: number; label: string }[];
   wishes: MeetingWish[];
   unavailability: { slotStart: number | null; slotMinutes: number | null; session: number[]; mine: number[] };

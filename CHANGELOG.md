@@ -1,5 +1,54 @@
 # Journal des versions — pronoteio-sidecar
 
+## 0.21.0 — corrections issues de l'audit du 22/12/2026
+
+Compatible avec `local_pronoteio` 2026120700 : aucune route ne perd de champ, les paramètres nouveaux sont facultatifs.
+
+### Évaluations prévues (`GET /assessments`)
+
+- Cause des devoirs manquants : la source « notes » ne lisait que la période en cours de chaque service. Elle lit
+  désormais **toutes les périodes qui recouvrent l'intervalle** (hors périodes d'examen, sauf `exams=true`).
+- Le rapprochement se faisait sur le jour, la classe et la matière : deux devoirs notés distincts du même jour étaient
+  fondus en un seul. Il faut maintenant le même jour, la même classe et des titres équivalents ; deux devoirs notés ne
+  sont jamais fondus ; un rapprochement garde les références des deux sources (`references`).
+- `sources` : `count` (lus), `listed` (rendus), `merged` (rapprochés), `periods`, `skippedPeriods`.
+- Lecture longue reprise là où elle s'est arrêtée (`src/partial.ts`, 2 minutes, par session, oubliée à la déconnexion et
+  après une écriture) : une lecture limitée (`rate_limited`) repartait de zéro et dépassait le délai à chaque essai.
+
+### Informations et sondages (`GET /news/details`, nouveau)
+
+- Cause des contenus vides : la liste de `PageActualites` ne porte ni le texte ni les questions. Le client web les lit à
+  l'ouverture d'une information par un **second appel** (`genreRequeteActualite: 1`, `modeAffActu`, l'information
+  entière). Le refus noté jusqu'ici (« Server Error ») venait de l'absence de `modeAffActu` et d'un objet réduit.
+- `GET /news/details?ids=["…"]` (25 au plus) : texte, questions (nature, choix et rang, réponse déjà donnée), pièces
+  jointes ; `failed` donne le motif des contenus illisibles, `remaining` et `retry_after` ceux qui restent à lire.
+- **Lire ne marque jamais comme lu** : aucune écriture n'est envoyée, et la liste est relue ensuite (`readStateChecked`,
+  `markedRead`) pour signaler un serveur qui le ferait de lui-même.
+- `GET /news` : `contentRead` par élément (`false` : contenu non lu, et non pas vide).
+- `GET /news/results` : énoncés, natures et choix tirés du contenu, questions rapprochées par leur numéro, comptes lus
+  dans les lignes de cumul de Pronote (`valeurCumul`, `nbRecue`, `nbAttendue`).
+- `POST /news/response` et modification d'une information : contenu lu avant l'écriture (une modification du titre
+  renvoyait sinon une information sans texte).
+
+### Évaluations par compétences (`GET /competencies`)
+
+- Pronote rend, dans « Saisie des évaluations » (onglet 56), les évaluations du service **quelle que soit la période
+  demandée**. Elles sont désormais gardées d'après leur propre période (ou leur période secondaire).
+- `period` par évaluation (`null` si Pronote ne la donne pas) ; `periodFilter` : `applied`, ou `notapplied` dès qu'une
+  évaluation sans période a été gardée faute de mieux.
+
+### Rencontres parents (`GET /meetings`)
+
+- Les droits de saisie et les souhaits étaient lus par l'onglet 90 de la session mobile, qui répond « saisie fermée »
+  même quand elle est ouverte. Quand une rencontre est à venir et que l'onglet 92 manque à la session mobile, la lecture
+  se fait par la session web ; sinon `canEnterWishes` et `canEnterUnavailability` valent `null` et `unverified` nomme les
+  parties non lues (`wishes`, `unavailability`, `planning`), au lieu d'un `false` affirmé à tort.
+
+### Fiches élèves (`GET /students/files`)
+
+- `imageRightsReason` : `not_set` (non renseigné), `not_readable` (la fiche donnée à ce compte ne le contient pas) ou
+  `format_unknown`, quand `imageRights` vaut `unknown`.
+
 ## 0.20.0 — écriture des notes refusée sur Pronote 2026.2.9 (pronote_version_unvalidated), écriture à blanc
 
 Cause du refus du 6/12/2026 (`POST /grades 409 code=pronote_format_changed calls=0`, depuis `apply_plan` comme

@@ -133,6 +133,9 @@
           "classes": {
             "type": "string",
             "maxLength": 2000
+          },
+          "exams": {
+            "type": "boolean"
           }
         }
       },
@@ -1569,6 +1572,24 @@
           "dryRun": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "signed": true
+    },
+    {
+      "method": "GET",
+      "url": "/news/details",
+      "querystring": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 12000
           }
         }
       },

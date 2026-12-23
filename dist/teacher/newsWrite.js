@@ -2,7 +2,7 @@ import { HttpError } from "../errors.js";
 import { listOf, numberSet, pronoteDate } from "../pronote/encoding.js";
 import { normalise, } from "../normalise.js";
 import { assertTabOpen, callFunction } from "./functions.js";
-import { findNews, newsPage, newsRowsOf, QUESTION_GENRES } from "./news.js";
+import { findNews, newsPage, newsRowsOf, QUESTION_GENRES, withContent } from "./news.js";
 import { loadAllPublics, resolveRecipients } from "./recipients.js";
 import { sendWrite } from "./write.js";
 import { epochToWall, wallNow, wallToEpoch } from "../time.js";
@@ -105,8 +105,10 @@ export const plannedResponse = (item, response) => ({
 export const writeNewsResponse = async (session, id, response, dryRun) => {
     assertTabOpen(session, "newsSave");
     const page = await newsPage(session);
-    const row = findNews(session, page, id);
+    const listed = findNews(session, page, id);
     const answering = response.acknowledge === true || (response.answers?.length ?? 0) > 0;
+    // 0.21.0: the questions come from the content of the item, that the list does not carry.
+    const row = answering ? await withContent(session, listed) : listed;
     if (answering && isSurveyClosed(row.item))
         throw new HttpError(409, "survey_closed");
     for (const answer of response.answers ?? []) {
@@ -119,7 +121,8 @@ export const writeNewsResponse = async (session, id, response, dryRun) => {
     if (dryRun)
         return { before: row.item, after: planned, written: false, dryRun: true, request, irreversible, validated: false };
     await sendWrite(session, "newsSave", request);
-    const reread = newsRowsOf(session, await newsPage(session), row.scope === "library" ? "received" : row.scope).find((entry) => entry.item.id === id) ?? null;
+    const listedAfter = newsRowsOf(session, await newsPage(session), row.scope === "library" ? "received" : row.scope).find((entry) => entry.item.id === id) ?? null;
+    const reread = listedAfter && answering && response.remove !== true ? await withContent(session, listedAfter) : listedAfter;
     if (response.remove === true) {
         if (reread)
             throw new HttpError(502, "response_not_saved");
@@ -309,6 +312,9 @@ export const writeNews = async (session, write, dryRun) => {
             throw new HttpError(409, "pronote_refused:Information d'un autre auteur");
         if (before.item.locked)
             throw new HttpError(409, "news_locked");
+        // 0.21.0: a modification sends the questions back: without their content, the text of the item would be lost.
+        if (write.mode === "update")
+            before = await withContent(session, before);
     }
     const limits = { maxTitle: null, maxAnswer: null };
     let audienceCount = { parents: null, mainTeachers: null, tutors: null };
@@ -411,5 +417,6 @@ const emptyItem = (title) => ({
     answeredPercent: null,
     questions: [],
     audience: null,
+    contentRead: false,
 });
 //# sourceMappingURL=newsWrite.js.map

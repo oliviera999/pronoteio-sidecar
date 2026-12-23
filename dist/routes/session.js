@@ -2,6 +2,7 @@ import { listOf } from "../pronote/encoding.js";
 import * as pawnote from "pawnote";
 import { AccountKind, finishLoginManually, loginCredentials, loginToken, presence, SecurityError, securityCheckPIN, securitySave, } from "pawnote";
 import { readCache } from "../cache.js";
+import { partialReads } from "../partial.js";
 import { config } from "../config.js";
 import { HttpError } from "../errors.js";
 import { pronoteBaseUrl, webFetcher } from "../pronote/compat.js";
@@ -362,6 +363,7 @@ export default async function sessionRoutes(app) {
     });
     app.post("/session/logout", async (request) => {
         readCache.dropSession(String(request.headers["x-pronoteio-session"] ?? ""));
+        partialReads.dropSession(String(request.headers["x-pronoteio-session"] ?? ""));
         dropSession(request);
         return { ok: true };
     });

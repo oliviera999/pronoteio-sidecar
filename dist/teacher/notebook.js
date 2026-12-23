@@ -3,6 +3,7 @@ import { downloadUrl } from "../pronote/files.js";
 import { listOf, parsePronoteDate } from "../pronote/encoding.js";
 import { ASSESSMENT_KINDS, seconds, } from "../normalise.js";
 import { localTimes } from "../normalise.js";
+import { forget } from "../partial.js";
 import { requireFunction } from "./functions.js";
 import { filterByGroups, lessons } from "./timetable.js";
 /** Largest number of lessons whose notebook is read in one call. */
@@ -99,7 +100,7 @@ export const lessonPage = async (session, ref) => {
     return answerData(session, answer);
 };
 /** Notebook of the lessons in [from, to) of the given classes (empty: all), one entry per lesson. */
-export const notebook = async (session, from, to, classes = [], includeEmpty = false) => {
+export const notebook = async (session, from, to, classes = [], includeEmpty = false, remember = forget) => {
     const all = filterByGroups(await lessons(session, from, to), classes);
     const wanted = includeEmpty ? all : all.filter((ref) => ref.lesson.hasNotebook);
     const kept = wanted.slice(0, MAX_LESSONS);
@@ -107,8 +108,7 @@ export const notebook = async (session, from, to, classes = [], includeEmpty = f
     for (const ref of kept) {
         if (!ref.lesson.hasNotebook && !includeEmpty)
             continue;
-        const data = ref.lesson.hasNotebook ? await lessonPage(session, ref) : {};
-        items.push(notebookFromPage(session, ref, data));
+        items.push(await remember(`notebook|${ref.lesson.id}`, async () => notebookFromPage(session, ref, ref.lesson.hasNotebook ? await lessonPage(session, ref) : {})));
     }
     return { items, lessons: all.length, truncated: wanted.length > kept.length };
 };
